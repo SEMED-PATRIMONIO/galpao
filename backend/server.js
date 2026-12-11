@@ -15,10 +15,13 @@ app.use(express.json());
 
 // Importações de Rotas
 const authRoutes = require('./auth/auth.routes');
-const apiRoutes = require('./routes/api.routes'); 
+const apiRoutes = require('./routes/api.routes');
+const contratadosRoutes = require('./routes/contratados.routes'); 
 // 1. Rotas da API
 app.use('/auth', authRoutes); 
-app.use('/', apiRoutes);      
+app.use('/', apiRoutes);
+// Módulo independente: bens contratados, sem interferir nas rotas existentes.
+app.use('/api/contratados', contratadosRoutes);      
 
 // 2. Servir Arquivos Estáticos
 const frontendPath = path.join(__dirname, '..', 'frontend');

@@ -6923,23 +6923,42 @@ router.get('/escola/turmas', verificarToken, async (req, res) => {
     }
 });
 
-// ROTA: Cadastrar Nova Turma
+// ROTA: Cadastrar Nova Turma (Escopo Atualizado)
 router.post('/escola/turmas', verificarToken, async (req, res) => {
-    const { nome, etapaId, anoLetivo } = req.body;
-    const localId = req.user.local_id;
+    // Pegando as variáveis do corpo da requisição enviados pelo front
+    const { nome, etapaId, anoLetivo, qtdAlunos } = req.body;
+    const localId = req.user.local_id; // Identificação segura via token
+
+    // Validação básica de segurança
+    if (!qtdAlunos || parseInt(qtdAlunos) <= 0) {
+        return res.status(400).json({ error: "É necessário informar a quantidade de alunos para criar a turma." });
+    }
 
     try {
+        // O SQL precisa apenas dos campos comuns. Os gerados são feitos pelo próprio Postgres
         const sql = `
-            INSERT INTO turmas (nome, etapa_id, local_id, ano_letivo) 
-            VALUES ($1, $2, $3, $4) RETURNING *
+            INSERT INTO turmas (nome, etapa_id, local_id, ano_letivo, qtd_alunos) 
+            VALUES ($1, $2, $3, $4, $5) 
+            RETURNING *
         `;
-        const { rows } = await db.query(sql, [nome.toUpperCase(), etapaId, localId, anoLetivo || 2026]);
+        
+        const { rows } = await db.query(sql, [
+            nome.toUpperCase(), 
+            etapaId, 
+            localId, 
+            anoLetivo || 2026, 
+            parseInt(qtdAlunos, 10)
+        ]);
+        
+        // Retorna a turma criada já com os saldos calculados pelo banco (RETURNING *)
         res.status(201).json(rows[0]);
     } catch (err) {
+        // Tratamento para a constraint UNIQUE que está ativa na sua tabela ("turma_unica_por_escola")
         if (err.code === '23505') {
             return res.status(400).json({ error: "Já existe uma turma com este nome na sua escola." });
         }
-        res.status(500).json({ error: "Erro ao salvar turma: " + err.message });
+        console.error("Erro ao salvar turma:", err.message);
+        res.status(500).json({ error: "Erro interno ao salvar turma: " + err.message });
     }
 });
 
@@ -8883,108 +8902,187 @@ router.get('/estoque/historico-produto/:id', verificarToken, async (req, res) =>
     }
 });
 
+// No seu arquivo do BACK-END, certifique-se de que a query desta rota retorne estes nomes:
 router.get('/relatorios/status-turmas-geral', verificarToken, async (req, res) => {
-    const localId = req.user.local_id;
+    try {
+        const sql = `
+            SELECT 
+                id AS turma_id,
+                nome AS turma_nome,
+                qtd_alunos AS total_alunos,
+                qtd_recebeu_uniforme AS qtd_recebeu_uniforme,
+                qtd_falta_uniforme AS qtd_falta_uniforme,
+                qtd_recebeu_material AS qtd_recebeu_material,
+                qtd_falta_material AS qtd_falta_material,
+                data_entrega_uniforme,
+                data_entrega_material
+            FROM turmas
+            WHERE local_id = $1
+        `;
+        const { rows } = await db.query(sql, [req.user.local_id]);
+        res.json(rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 
-    if (!localId) {
-        return res.status(403).json({ error: "Usuário sem local associado." });
+router.post('/escola/turmas/registrar-entrega-lote', verificarToken, async (req, res) => {
+    const { turmaId, produtoId, tipoKit, quantidadeEntregue, tamanho } = req.body;
+    const localId = req.user.local_id;   
+    const usuarioId = req.user.usuario_id; 
+
+    if (!turmaId || !produtoId || !quantidadeEntregue || quantidadeEntregue <= 0) {
+        return res.status(400).json({ error: "Parâmetros de entrega inválidos ou quantidade zerada." });
     }
 
     try {
-        const regras = await obterRegrasUniforme();
+        await db.query('BEGIN');
 
-        const query = `
-            WITH alunos_base AS (
-                SELECT
-                    a.id AS aluno_id,
-                    a.turma_id
-                FROM alunos a
-                WHERE a.local_id = $1
-            ),
-            entregas_por_aluno AS (
-                SELECT
-                    ab.aluno_id,
-                    ab.turma_id,
-                    COALESCE(
-                        array_agg(
-                            DISTINCT UPPER(TRIM(p.nome))
-                            ORDER BY UPPER(TRIM(p.nome))
-                        ) FILTER (WHERE p.tipo = 'UNIFORMES'),
-                        ARRAY[]::text[]
-                    ) AS itens_uniforme,
-                    COUNT(DISTINCT p.id) FILTER (WHERE p.tipo = 'MATERIAL') AS qtd_material
-                FROM alunos_base ab
-                LEFT JOIN entregas_alunos ea ON ea.aluno_id = ab.aluno_id
-                LEFT JOIN produtos p ON p.id = ea.produto_id
-                GROUP BY ab.aluno_id, ab.turma_id
-            ),
-            classificacao AS (
-                SELECT
-                    epa.aluno_id,
-                    epa.turma_id,
-                    CASE
-                        WHEN COALESCE(cardinality(epa.itens_uniforme), 0) = 0 THEN 'pendente'
-                        WHEN (
-                            epa.itens_uniforme @> $2::text[]
-                            AND NOT (epa.itens_uniforme && $3::text[])
-                        ) OR (
-                            epa.itens_uniforme @> $4::text[]
-                            AND NOT (epa.itens_uniforme && $5::text[])
-                        ) THEN 'completo'
-                        ELSE 'parcial'
-                    END AS status_uniforme,
-                    CASE
-                        WHEN epa.qtd_material > 0 THEN 'completo'
-                        ELSE 'pendente'
-                    END AS status_material
-                FROM entregas_por_aluno epa
-            )
-            SELECT
-                t.id AS turma_id,
-                t.nome AS turma_nome,
-                COUNT(ab.aluno_id) AS total_alunos,
-
-                COUNT(c.aluno_id) FILTER (
-                    WHERE c.status_uniforme = 'completo'
-                ) AS uniformes_completos,
-
-                COUNT(c.aluno_id) FILTER (
-                    WHERE c.status_uniforme = 'parcial'
-                ) AS uniformes_parciais,
-
-                COUNT(c.aluno_id) FILTER (
-                    WHERE c.status_uniforme = 'pendente'
-                ) AS uniformes_pendentes,
-
-                COUNT(c.aluno_id) FILTER (
-                    WHERE c.status_material = 'completo'
-                ) AS material_recebido,
-
-                COUNT(c.aluno_id) FILTER (
-                    WHERE c.status_material = 'pendente'
-                ) AS material_pendentes
-
+        // =========================================================================
+        // VALIDAÇÃO COLETIVA INTELIGENTE (LIMITES DE UNIFORME POR TURMA)
+        // =========================================================================
+        
+        // 1. Busca os dados da turma e o nome do produto atual
+        const resDados = await db.query(`
+            SELECT t.qtd_alunos, p.nome AS produto_nome 
             FROM turmas t
-            LEFT JOIN alunos_base ab ON ab.turma_id = t.id
-            LEFT JOIN classificacao c ON c.aluno_id = ab.aluno_id
-            WHERE t.local_id = $1
-            GROUP BY t.id, t.nome
-            ORDER BY t.nome;
-        `;
+            CROSS JOIN produtos p
+            WHERE t.id = $1 AND p.id = $2
+        `, [turmaId, produtoId]);
 
-        const { rows } = await db.query(query, [
-            localId,
-            regras.kitMasculino,            // $2
-            regras.invalidosKitMasculino,   // $3
-            regras.kitFeminino,             // $4
-            regras.invalidosKitFeminino     // $5
+        if (resDados.rows.length === 0) {
+            throw new Error("Turma ou Produto não localizados no sistema.");
+        }
+
+        const { qtd_alunos, produto_nome } = resDados.rows[0];
+        const nomeUpper = produto_nome.toUpperCase().trim();
+
+        // Declaramos a variável aqui fora para ser acessada no escopo global da função
+        let alunoVirtualId = null;
+
+        // Sempre buscamos o ID do aluno virtual (necessário tanto para a validação quanto para o INSERT final)
+        const resIdVirtual = await db.query(`
+            SELECT id FROM alunos WHERE turma_id = $1 AND nome = 'ENTREGA CONSOLIDADA - LOTE' LIMIT 1
+        `, [turmaId]);
+        
+        if (resIdVirtual.rows.length === 0) {
+            throw new Error("Registro virtual de consolidação da turma não localizado.");
+        }
+        alunoVirtualId = resIdVirtual.rows[0].id;
+
+        // 2. Só aplica a trava de quantidade máxima se for UNIFORME
+        if (tipoKit !== 'MATERIAL') {
+            
+            // Regra Grupo 1: SHORT ou SHORT SAIA
+            if (nomeUpper === 'SHORT' || nomeUpper === 'SHORT SAIA') {
+                const resSoma = await db.query(`
+                    SELECT COALESCE(SUM(ea.quantidade), 0) as total_entregue
+                    FROM entregas_alunos ea
+                    JOIN produtos p ON ea.produto_id = p.id
+                    WHERE ea.aluno_id = $1
+                    AND p.nome IN ('SHORT', 'SHORT SAIA')
+                `, [alunoVirtualId]);
+                
+                if (parseInt(resSoma.rows[0].total_entregue) + parseInt(quantidadeEntregue) > qtd_alunos) {
+                    throw new Error(`Limite excedido! A soma de SHORT e SHORT SAIA entregues (${resSoma.rows[0].total_entregue}) + o lote atual ultrapassa o limite de ${qtd_alunos} alunos da turma.`);
+                }
+
+            // Regra Grupo 2: CALCA MAS ou CALCA FEM
+            } else if (nomeUpper === 'CALCA MAS' || nomeUpper === 'CALCA FEM') {
+                const resSoma = await db.query(`
+                    SELECT COALESCE(SUM(ea.quantidade), 0) as total_entregue
+                    FROM entregas_alunos ea
+                    JOIN produtos p ON ea.produto_id = p.id
+                    WHERE ea.aluno_id = $1
+                    AND p.nome IN ('CALCA MAS', 'CALCA FEM')
+                `, [alunoVirtualId]);
+                
+                if (parseInt(resSoma.rows[0].total_entregue) + parseInt(quantidadeEntregue) > qtd_alunos) {
+                    throw new Error(`Limite excedido! A soma de CALCA MAS e CALCA FEM entregues (${resSoma.rows[0].total_entregue}) + o lote atual ultrapassa o limite de ${qtd_alunos} alunos da turma.`);
+                }
+
+            // Regra Grupo 3: Unissex (CAMISA, CASACO, MEIAS, REGATA, TENIS)
+            } else {
+                const resSoma = await db.query(`
+                    SELECT COALESCE(SUM(quantidade), 0) as total_entregue
+                    FROM entregas_alunos
+                    WHERE aluno_id = $1 AND produto_id = $2
+                `, [alunoVirtualId, produtoId]);
+
+                if (parseInt(resSoma.rows[0].total_entregue) + parseInt(quantidadeEntregue) > qtd_alunos) {
+                    throw new Error(`Limite excedido! Essa turma já recebeu ${resSoma.rows[0].total_entregue} unidades de ${nomeUpper}. O limite máximo permitido é ${qtd_alunos}.`);
+                }
+            }
+        }
+
+        // =========================================================================
+        // PROCESSO DE BAIXA NO ESTOQUE E REGISTRO
+        // =========================================================================
+
+        // [QUERY DUPLICADA REMOVIDA DAQUI] -> Usando diretamente a variável alunoVirtualId obtida acima.
+
+        const sqlEstoque = `
+            UPDATE estoque_por_local 
+            SET quantidade = quantidade - $1
+            WHERE local_id = $2 
+              AND produto_id = $3 
+              AND (tamanho = $4 OR (tamanho IS NULL AND $4 = 'N/A'))
+            RETURNING quantidade;
+        `;
+        const resEstoque = await db.query(sqlEstoque, [quantidadeEntregue, localId, produtoId, tamanho]);
+
+        if (resEstoque.rows.length === 0) {
+            throw new Error("Item ou tamanho não localizado no estoque desta unidade escolar.");
+        }
+
+        if (resEstoque.rows[0].quantidade < 0) {
+            throw new Error("Saldo em estoque insuficiente nesta unidade para realizar essa entrega.");
+        }
+
+        const sqlEntrega = `
+            INSERT INTO entregas_alunos (aluno_id, produto_id, tamanho, quantidade, usuario_id, local_id, observacao)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            ON CONFLICT (aluno_id, produto_id, COALESCE(tamanho, '')) 
+            DO UPDATE SET 
+                quantidade = entregas_alunos.quantidade + EXCLUDED.quantidade,
+                data_entrega = NOW(),
+                observacao = entregas_alunos.observacao || ' | Lote adicional inserido';
+        `;
+        await db.query(sqlEntrega, [
+            alunoVirtualId, 
+            produtoId, 
+            tamanho === 'N/A' || !tamanho ? null : tamanho, 
+            quantidadeEntregue, 
+            usuarioId, 
+            localId, 
+            `Entrega consolidada em lote para a turma.`
         ]);
 
-        res.json(rows);
+        let sqlTurma = '';
+        if (tipoKit === 'MATERIAL') {
+            sqlTurma = `
+                UPDATE turmas 
+                SET qtd_recebeu_material = qtd_recebeu_material + $1,
+                    data_entrega_material = NOW()
+                WHERE id = $2;
+            `;
+        } else {
+            sqlTurma = `
+                UPDATE turmas 
+                SET qtd_recebeu_uniforme = qtd_recebeu_uniforme + $1,
+                    data_entrega_uniforme = NOW()
+                WHERE id = $2;
+            `;
+        }
+        await db.query(sqlTurma, [quantidadeEntregue, turmaId]);
+
+        await db.query('COMMIT');
+        res.json({ success: true, message: "Baixa realizada e saldos conciliados conforme regras da turma." });
 
     } catch (err) {
-        console.error("Erro no relatório de status por turma GERAL:", err.message);
-        res.status(500).json({ error: "Erro interno ao gerar relatório geral." });
+        await db.query('ROLLBACK');
+        console.error("Erro na transação de lote:", err.message);
+        res.status(500).json({ error: err.message });
     }
 });
 
@@ -9461,7 +9559,6 @@ router.get('/relatorios/escola/:localId/faltantes-material', verificarToken, asy
     }
 });
 
-// ROTA EXCLUSIVA PARA MATERIAIS
 // ROTA EXCLUSIVA PARA MATERIAIS
 router.post('/escola/registrar-entrega-material-lote', verificarToken, async (req, res) => {
     const { turma_id, entregas } = req.body;
@@ -10033,6 +10130,176 @@ router.patch('/v3/locais/:id/status', verificarToken, async (req, res) => {
         res.json({ message: `Local ${status === 'ATIVO' ? 'Reativado' : 'Inativado'}!` });
     } catch (err) {
         res.status(500).json({ error: "Erro ao alterar status." });
+    }
+});
+
+// 1. NOVA ROTA: Obter o status atualizado de entregas de uniformes da turma para montar a tabela
+router.get('/escola/turmas/:turmaId/status-uniformes', verificarToken, async (req, res) => {
+    const { turmaId } = req.params;
+    try {
+        // Busca a turma e quantidade de alunos
+        const resTurma = await db.query('SELECT id, nome, qtd_alunos FROM turmas WHERE id = $1', [turmaId]);
+        if (resTurma.rows.length === 0) return res.status(404).json({ error: "Turma não encontrada." });
+        
+        const turma = resTurma.rows[0];
+
+        // Busca o ID do aluno virtual
+        const resIdVirtual = await db.query(
+            `SELECT id FROM alunos WHERE turma_id = $1 AND nome = 'ENTREGA CONSOLIDADA - LOTE' LIMIT 1`,
+            [turmaId]
+        );
+
+        const entregas = {};
+        let somaShorts = 0;
+        let somaCalcas = 0;
+
+        if (resIdVirtual.rows.length > 0) {
+            const alunoVirtualId = resIdVirtual.rows[0].id;
+
+            // Agrega a quantidade entregue total por produto para esse aluno virtual
+            const resSomas = await db.query(`
+                SELECT ea.produto_id, p.nome, COALESCE(SUM(ea.quantidade), 0) as total
+                FROM entregas_alunos ea
+                JOIN produtos p ON ea.produto_id = p.id
+                WHERE ea.aluno_id = $1
+                GROUP BY ea.produto_id, p.nome
+            `, [alunoVirtualId]);
+
+            resSomas.rows.forEach(row => {
+                entregas[row.produto_id] = parseInt(row.total);
+                const nomeUpper = row.nome.toUpperCase().trim();
+                
+                if (nomeUpper === 'SHORT' || nomeUpper === 'SHORT SAIA') {
+                    somaShorts += parseInt(row.total);
+                }
+                if (nomeUpper === 'CALCA MAS' || nomeUpper === 'CALCA FEM') {
+                    somaCalcas += parseInt(row.total);
+                }
+            });
+        }
+
+        res.json({
+            turma,
+            entregas,
+            grupos: {
+                shorts: somaShorts,
+                calcas: somaCalcas
+            }
+        });
+    } catch (err) {
+        res.status(500).json({ error: "Erro ao compilar status da turma: " + err.message });
+    }
+});
+
+// 2. NOVA ROTA: Exclusiva para gravação e validação física de Uniformes em Lote
+router.post('/escola/turmas/registrar-entrega-uniforme-lote', verificarToken, async (req, res) => {
+    const { turmaId, produtoId, quantidadeEntregue, tamanho } = req.body;
+    const localId = req.user.local_id;   
+    const usuarioId = req.user.usuario_id; 
+
+    if (!turmaId || !produtoId || !quantidadeEntregue || quantidadeEntregue <= 0) {
+        return res.status(400).json({ error: "Parâmetros de entrega inválidos." });
+    }
+
+    try {
+        await db.query('BEGIN');
+
+        // 1. Coleta os metadados
+        const resDados = await db.query(`
+            SELECT t.qtd_alunos, p.nome AS produto_nome 
+            FROM turmas t
+            CROSS JOIN produtos p
+            WHERE t.id = $1 AND p.id = $2
+        `, [turmaId, produtoId]);
+
+        if (resDados.rows.length === 0) throw new Error("Turma ou Produto não localizados.");
+
+        const { qtd_alunos, produto_nome } = resDados.rows[0];
+        const nomeUpper = produto_nome.toUpperCase().trim();
+
+        // 2. Obtém/Valida o aluno virtual da turma
+        const resIdVirtual = await db.query(`
+            SELECT id FROM alunos WHERE turma_id = $1 AND nome = 'ENTREGA CONSOLIDADA - LOTE' LIMIT 1
+        `, [turmaId]);
+        
+        if (resIdVirtual.rows.length === 0) throw new Error("Registro virtual de consolidação da turma não localizado.");
+        const alunoVirtualId = resIdVirtual.rows[0].id;
+
+        // 3. Trava de regras de negócio específicas por tipo de uniforme
+        if (nomeUpper === 'SHORT' || nomeUpper === 'SHORT SAIA') {
+            const resSoma = await db.query(`
+                SELECT COALESCE(SUM(ea.quantidade), 0) as total_entregue
+                FROM entregas_alunos ea
+                JOIN produtos p ON ea.produto_id = p.id
+                WHERE ea.aluno_id = $1 AND p.nome IN ('SHORT', 'SHORT SAIA')
+            `, [alunoVirtualId]);
+            
+            if (parseInt(resSoma.rows[0].total_entregue) + parseInt(quantidadeEntregue) > qtd_alunos) {
+                throw new Error(`Limite estourado! A soma acumulada de SHORT + SHORT SAIA entregues nesta turma não pode passar de ${qtd_alunos}.`);
+            }
+        } 
+        else if (nomeUpper === 'CALCA MAS' || nomeUpper === 'CALCA FEM') {
+            const resSoma = await db.query(`
+                SELECT COALESCE(SUM(ea.quantidade), 0) as total_entregue
+                FROM entregas_alunos ea
+                JOIN produtos p ON ea.produto_id = p.id
+                WHERE ea.aluno_id = $1 AND p.nome IN ('CALCA MAS', 'CALCA FEM')
+            `, [alunoVirtualId]);
+            
+            if (parseInt(resSoma.rows[0].total_entregue) + parseInt(quantidadeEntregue) > qtd_alunos) {
+                throw new Error(`Limite estourado! A soma acumulada de CALCA MAS + CALCA FEM entregues nesta turma não pode passar de ${qtd_alunos}.`);
+            }
+        } 
+        else {
+            // Unissex (CAMISA, CASACO, MEIAS, REGATA, TENIS)
+            const resSoma = await db.query(`
+                SELECT COALESCE(SUM(quantidade), 0) as total_entregue
+                FROM entregas_alunos
+                WHERE aluno_id = $1 AND produto_id = $2
+            `, [alunoVirtualId, produtoId]);
+
+            if (parseInt(resSoma.rows[0].total_entregue) + parseInt(quantidadeEntregue) > qtd_alunos) {
+                throw new Error(`Limite estourado! O acumulado de ${nomeUpper} já entregue atingiu o limite máximo de ${qtd_alunos} para esta turma.`);
+            }
+        }
+
+        // 4. Desconto físico na grade da unidade escolar
+        const sqlEstoque = `
+            UPDATE estoque_por_local 
+            SET quantidade = quantidade - $1
+            WHERE local_id = $2 AND produto_id = $3 AND tamanho = $4
+            RETURNING quantidade;
+        `;
+        const resEstoque = await db.query(sqlEstoque, [quantidadeEntregue, localId, produtoId, tamanho]);
+
+        if (resEstoque.rows.length === 0) throw new Error(`O tamanho '${tamanho}' deste uniforme não possui registro de estoque para esta unidade.`);
+        if (resEstoque.rows[0].quantidade < 0) throw new Error(`Estoque insuficiente da peça no tamanho '${tamanho}'. Baixa abortada.`);
+
+        // 5. Inserção no histórico consolidado
+        const sqlEntrega = `
+            INSERT INTO entregas_alunos (aluno_id, produto_id, tamanho, quantidade, usuario_id, local_id, observacao)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            ON CONFLICT (aluno_id, produto_id, COALESCE(tamanho, '')) 
+            DO UPDATE SET 
+                quantidade = entregas_alunos.quantidade + EXCLUDED.quantidade,
+                data_entrega = NOW(),
+                observacao = entregas_alunos.observacao || ' | Lote adicional de uniforme';
+        `;
+        await db.query(sqlEntrega, [alunoVirtualId, produtoId, tamanho, quantidadeEntregue, usuarioId, localId, `Entrega de uniforme.`]);
+
+        // 6. Atualização global na tabela de turmas
+        await db.query(`
+            UPDATE turmas 
+            SET qtd_recebeu_uniforme = qtd_recebeu_uniforme + $1, data_entrega_uniforme = NOW()
+            WHERE id = $2
+        `, [quantidadeEntregue, turmaId]);
+
+        await db.query('COMMIT');
+        res.json({ success: true, message: "Uniforme distribuído com sucesso e saldos atualizados." });
+
+    } catch (err) {
+        await db.query('ROLLBACK');
+        res.status(500).json({ error: err.message });
     }
 });
 

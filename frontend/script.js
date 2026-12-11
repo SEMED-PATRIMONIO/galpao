@@ -367,7 +367,7 @@ async function carregarDashboard() {
             <button class="btn-grande btn-vidro" onclick="telaSolicitarServicoImpressora('recarga')"><i>🧪</i><span>SOLICITAR RECARGA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaSolicitarServicoImpressora('manutencao')"><i>🛠️</i><span>SOLICITAR MANUTENÇÃO<br>IMPRESSORA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaSolicitarManutencaoPC('')"><i>💻</i><span>SOLICITAR MANUTENÇÃO<br>INFORMÁTICA</span></button>
-            <button class="btn-grande btn-vidro" onclick="renderSubmenuCadastrosEscola()"><i>👩‍🎓</i><span>TURMAS / ALUNOS<br>PROFESSORES</span></button>
+            <button class="btn-grande btn-vidro" onclick="renderSubmenuCadastrosEscola()"><i>👩‍🎓</i><span>TURMAS</span></button>
             <button class="btn-grande btn-vidro" onclick="abrirMenuPatrimonioEscola()"><i>🏛️</i><span>PATRIMÔNIO</span></button>
             <button class="btn-grande btn-vidro" onclick="renderSubmenuUniformesKits()"><i>👕</i><span>UNIFORMES & KITS</span></button>
             <button class="btn-grande btn-vidro" onclick="telaEscolaConfirmarRecebimento()">
@@ -387,9 +387,6 @@ async function carregarDashboard() {
             <button class="btn-grande btn-vidro" onclick="telaAdminDashboard()"><i>🌎</i><span>PAINEL GERAL<br>DE PEDIDOS</span></button>
             <button class="btn-grande btn-vidro" onclick="telaHistoricoGeral()"><i>🔍</i><span>HISTÓRICO MOVIMENTAÇÃO</span></button>
             <button class="btn-grande btn-vidro" onclick="telaRelatorioLogStatus()"><i>🕵️</i><span>HISTÓRICO PEDIDOS</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaRelatoriosFaltantes()"><i>👕</i><span>ALUNOS QUE FALTAM<br>RECEBER UNIFORME/KIT</span></button>            
-            <button class="btn-grande btn-vidro" onclick="telaProgressoGeralEscolas()"><i>📐</i><span>ENTREGA DE UNIFORMES<br>E KITS</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaRelatorioConsolidado()"><i>🚨</i><span>LISTAGEM RECEBIDOS E<br>QUE FALTAM RECEBER</span></button>
             <button class="btn-grande btn-vidro" onclick="telaAlterarSenha()"><i>🗝️</i><span>ALTERAR SENHA</span></button>
         `; 
     }
@@ -476,6 +473,7 @@ async function carregarDashboard() {
             </button>
 
             <button class="btn-grande btn-vidro" onclick="carregarConsultaEstoque()"><i>🔎</i><span>CONSULTA ESTOQUE</span></button>
+            <button class="btn-grande btn-vidro" onclick="telaBensContratados()"><i>💻</i><span>BENS CONTRATADOS</span></button>
             <button class="btn-grande btn-vidro" onclick="telaGestaoProfessores()"><i>👩‍🎓</i><span>PROFESSORES</span></button>
             <button class="btn-grande btn-vidro" onclick="abrirSubmenuVitrificado('RELATÓRIOS', getBotoesSubmenu('admin', 'RELATÓRIOS'))"><i>📊</i><span>RELATÓRIOS</span></button>
             <button class="btn-grande btn-vidro" onclick="telaAlterarSenha()"><i>🗝️</i><span>ALTERAR SENHA</span></button>
@@ -545,6 +543,9 @@ async function carregarDashboard() {
             <button class="btn-grande btn-vidro" onclick="telaCadastrosBase()">
                 <i>💻</i><span>CADASTROS BÁSICOS</span>
             </button>
+            <button class="btn-grande btn-vidro" onclick="telaBensContratados()">
+                <i>📋</i><span>BENS CONTRATADOS</span>
+            </button>
 
             <button class="btn-grande btn-vidro" onclick="abrirTelaEntrada()">
                 <i>📥</i><span>ENTRADA ESTOQUE</span>
@@ -575,7 +576,6 @@ async function carregarDashboard() {
 function renderSubmenuCadastrosEscola() {
     const botoes = `
         <button class="btn-grande btn-vidro" onclick="telaEscolaGestaoTurmas()"><i>🏫</i><span>CADASTRO DE<br>TURMAS</span></button>
-        <button class="btn-grande btn-vidro" onclick="telaEscolaGestaoAlunos()"><i>👥</i><span>CADASTRO DE<br>ALUNOS</span></button>
         <button class="btn-grande btn-vidro" onclick="telaGestaoProfessores()"><i>👥</i><span>CADASTRO DE<br>PROFESSORES</span></button>
         
     `;
@@ -590,7 +590,7 @@ function renderSubmenuUniformesKits() {
         <button class="btn-grande btn-vidro" onclick="telaSolicitarUniforme()"><i>📝</i><span>SOLICITAR</span></button>
         <button class="btn-grande btn-vidro" onclick="telaEntregaUniformes()"><i>👕</i><span>ENTREGA DE UNIFORMES</span></button>
         <button class="btn-grande btn-vidro" onclick="telaEntregaMaterial()"><i>✏️</i><span>ENTREGA DE KITS</span></button>
-        <button class="btn-grande btn-vidro" onclick="telaDevolucaoUniforme()"><i>🔄</i><span>DEVOLVER</span></button>
+
     `;
     abrirSubmenuVitrificado('UNIFORMES & KITS', botoes);
 }
@@ -10332,6 +10332,8 @@ async function telaSolicitarServicoImpressora(tipoServico) {
                 img = 'color.png';
             } else if (m === 'duplicadora') {
                 img = 'copiadora.png';
+            } else if (m === 'oki') {
+                img = 'oki.png';
             }
 
             return `
@@ -10624,6 +10626,8 @@ async function telaListarChamadosAbertos() {
                                 imagemFinal = 'color.png';
                             } else if (m === 'duplicadora') {
                                 imagemFinal = 'copiadora.png';
+                            } else if (m === 'oki') {
+                                imagemFinal = 'oki.png';
                             }
 
                             return `
@@ -10663,6 +10667,7 @@ function obterImagemModelo(modelo) {
     if (m === 'mono') return 'mono.png';
     if (m === 'color') return 'color.png';
     if (m === 'duplicadora') return 'copiadora.png';
+    if (m === 'oki') return 'oki.png';
     return 'padrao.png'; // Uma imagem genérica caso o modelo venha vazio
 }
 
@@ -10736,6 +10741,7 @@ async function telaCadastroImpressoras() {
                         <option value="mono">MONOCROMÁTICA HP 4101</option>
                         <option value="color">COLORIDA HP 4303</option>
                         <option value="duplicadora">COPIADORA HP E52645</option>
+                        <option value="oki">OKI MC573dn</option>
                     </select>
                 </div>
 
@@ -10993,6 +10999,10 @@ async function telaRelatorioGeralAtivos() {
                                     imgModelo = 'color.png';
                                 } else if (m === 'duplicadora') {
                                     imgModelo = 'copiadora.png';
+                                } else if (m === 'duplicadora') {
+                                    imgModelo = 'copiadora.png';
+                                } else if (m === 'oki') {
+                                    imgModelo = 'oki.png';
                                 }
 
                                 // 2. Lógica de cores para o Status (Mantida)
@@ -18971,16 +18981,20 @@ async function telaEscolaGestaoTurmas() {
                             <tr style="background:rgba(255,255,255,0.05); text-align:left; font-size:0.8rem; color:rgba(255,255,255,0.5);">
                                 <th style="padding:15px;">ETAPA / ANO</th>
                                 <th style="padding:15px;">IDENTIFICAÇÃO DA TURMA</th>
+                                <th style="padding:15px; text-align:center;">QTD. ALUNOS</th> 
                                 <th style="padding:15px;">ANO LETIVO</th>
                                 <th style="padding:15px; text-align:center;">AÇÕES</th>
                             </tr>
                         </thead>
                         <tbody>
-                            ${turmas.length === 0 ? `<tr><td colspan="4" style="padding:40px; text-align:center; opacity:0.5;">Nenhuma turma cadastrada.</td></tr>` : 
+                            ${turmas.length === 0 ? `<tr><td colspan="5" style="padding:40px; text-align:center; opacity:0.5;">Nenhuma turma cadastrada.</td></tr>` : 
                             turmas.map(t => `
                                 <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
                                     <td style="padding:15px;">${t.etapa_nome}</td>
                                     <td style="padding:15px; font-weight:bold; color:#fbbf24;">${t.nome}</td>
+                                    
+                                    <td style="padding:15px; text-align:center; font-weight:bold; font-size:1.1rem;">${t.qtd_alunos || 0}</td>
+                                    
                                     <td style="padding:15px;">${t.ano_letivo}</td>
                                     <td style="padding:15px; text-align:center;">
                                         <button class="btn-vidro" style="padding:5px 10px; font-size:0.7rem; opacity:0.7;" onclick="notificar('Função em desenvolvimento', 'alerta')">⚙️ EDITAR</button>
@@ -19010,17 +19024,27 @@ async function abrirModalNovaTurma() {
         <div class="painel-vidro" style="width:90%; max-width:400px; padding:30px;">
             <h3 style="color:white; margin-top:0;">🆕 NOVA TURMA</h3>
             
-            <label style="color:rgba(255,255,255,0.6); font-size:0.8rem;">Etapa de Ensino</label>
-            <select id="reg-turma-etapa" style="width:100%; padding:12px; margin-bottom:15px; border-radius:8px; background:rgba(0,0,0,0.3); color:white; border:1px solid rgba(255,255,255,0.2);">
-                ${etapas.map(e => `<option value="${e.id}">${e.nome}</option>`).join('')}
-            </select>
+            <div style="margin-bottom:15px;">
+                <label style="color:rgba(255,255,255,0.6); font-size:0.8rem; display:block; margin-bottom:5px;">Etapa de Ensino</label>
+                <select id="reg-turma-etapa" style="width:100%; padding:12px; border-radius:8px; background:rgba(0,0,0,0.3); color:white; border:1px solid rgba(255,255,255,0.2);">
+                    ${etapas.map(e => `<option value="${e.id}">${e.nome}</option>`).join('')}
+                </select>
+            </div>
 
-            <label style="color:rgba(255,255,255,0.6); font-size:0.8rem;">Nome/Número da Turma (Ex: Turma A, 101...)</label>
-            <input type="text" id="reg-turma-nome" placeholder="Ex: TURMA A" style="width:100%; padding:12px; margin-bottom:20px; border-radius:8px; background:rgba(0,0,0,0.3); color:white; border:1px solid rgba(255,255,255,0.2);">
+            <div style="margin-bottom:15px;">
+                <label style="color:rgba(255,255,255,0.6); font-size:0.8rem; display:block; margin-bottom:5px;">Nome/Número da Turma (Ex: Turma A, 101...)</label>
+                <input type="text" id="reg-turma-nome" placeholder="Ex: TURMA A" style="width:100%; padding:12px; border-radius:8px; background:rgba(0,0,0,0.3); color:white; border:1px solid rgba(255,255,255,0.2); text-transform: uppercase;">
+            </div>
+
+            <div style="margin-bottom:20px;">
+                <label style="color:#fbbf24; font-size:0.8rem; font-weight:bold; display:block; margin-bottom:5px;">📊 Quantidade de Alunos nesta Turma</label>
+                <input type="number" id="reg-turma-qtd-alunos" min="1" placeholder="Ex: 25" style="width:100%; padding:12px; border-radius:8px; background:rgba(0,0,0,0.4); color:white; border:1px solid #fbbf24;">
+                <small style="color:rgba(255,255,255,0.4); display:block; margin-top:4px;">Este valor definirá a meta e os saldos de kits automaticamente.</small>
+            </div>
 
             <div style="display:flex; gap:10px; justify-content:flex-end;">
                 <button onclick="document.getElementById('modal-turma-overlay').remove()" class="btn-voltar-vidro">CANCELAR</button>
-                <button onclick="salvarNovaTurma()" class="btn-vidro" style="background:#10b981; border:none;">SALVAR TURMA</button>
+                <button onclick="salvarNovaTurma()" class="btn-vidro" style="background:#10b981; border:none; font-weight:bold;">SALVAR TURMA</button>
             </div>
         </div>
     `;
@@ -19030,20 +19054,27 @@ async function abrirModalNovaTurma() {
 async function salvarNovaTurma() {
     const etapaId = document.getElementById('reg-turma-etapa').value;
     const nome = document.getElementById('reg-turma-nome').value;
+    // Captura o valor digitado no novo campo
+    const qtdAlunos = document.getElementById('reg-turma-qtd-alunos').value; 
 
     if (!nome) return notificar("Digite o nome da turma.", "alerta");
+    if (!qtdAlunos || parseInt(qtdAlunos) <= 0) return notificar("Informe uma quantidade de alunos válida.", "alerta");
 
     try {
         const res = await fetch(`${API_URL}/escola/turmas`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
-            body: JSON.stringify({ etapaId, nome })
+            body: JSON.stringify({ 
+                etapaId, 
+                nome: nome.toUpperCase(), 
+                qtdAlunos: parseInt(qtdAlunos, 10) // Envia para o Back-end
+            })
         });
 
         if (res.ok) {
             notificar("Turma criada com sucesso!", "sucesso");
             document.getElementById('modal-turma-overlay').remove();
-            telaEscolaGestaoTurmas();
+            telaEscolaGestaoTurmas(); 
         } else {
             const err = await res.json();
             notificar(err.error, "erro");
@@ -21153,58 +21184,38 @@ async function gerarRelatorioStatusTurmas() {
 // Variável global independente para o estoque de materiais na tela
 async function telaEntregaMaterial() {
     const app = document.getElementById('app-content');
-    
-    app.innerHTML = `
-        <style>
-            .container-material { width: 100%; min-height: 100vh; background: #fff; color: #000; display: flex; flex-direction: column; font-family: sans-serif; }
-            .header-material { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; background: #f8f9fa; border-bottom: 2px solid #dee2e6; position: sticky; top: 0; z-index: 100; }
-            
-            .tabela-mat { border-collapse: collapse; background: #fff; margin: 10px; table-layout: fixed; width: auto; }
-            .tabela-mat th, .tabela-mat td { border: 1px solid #ccc; padding: 4px; text-align: center; overflow: hidden; }
-            
-            .col-aluno-mat { width: 320px; text-align: left !important; padding-left: 10px !important; background: #fff; position: sticky; left: 0; z-index: 5; border-right: 2px solid #bbb !important; }
-            .col-prod-mat { width: 65px; } /* Larguras exatamente iguais */
-            
-            .head-vertical { height: 70px; vertical-align: bottom; padding-bottom: 5px; background: #f1f1f1; }
-            .txt-vertical-mat { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: bold; font-size: 11px; margin: 0 auto; color: #333; }
-            
-            .col-bloqueada { background: #f2f2f2 !important; color: #ccc; }
-            .col-permitida { background: #fff; }
-            
-            .btn-mat { padding: 8px 15px; border-radius: 4px; border: 1px solid #ccc; cursor: pointer; font-weight: bold; font-size: 13px; }
-            .btn-save-mat { background: #28a745; color: #fff; border: none; }
-            .btn-pdf-mat { background: #17a2b8; color: #fff; border: none; }
-            
-            /* Destaque para o contador de estoque no cabeçalho */
-            .badge-estoque { display: block; font-size: 9px; color: #007bff; margin-top: 2px; }
-        </style>
+    app.innerHTML = '<div class="spinner" style="margin: 50px auto;"></div>';
 
-        <div class="container-material">
-            <div class="header-material">
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid #e2e8f0; padding-bottom:15px; margin-bottom:20px;">
+    try {
+        const res = await fetch(`${API_URL}/escola/turmas`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+        const turmas = await res.json();
+
+        app.innerHTML = `
+            <div class="painel-vidro animate__animated animate__fadeIn" style="max-width: 1100px; margin: auto; padding: 25px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px;">
                     <button onclick="carregarDashboard()" class="btn-voltar-vidro">⬅️ VOLTAR</button>
+                    <h2 style="color:white; margin:0; font-size:1.3rem;">✏️ DISTRIBUIÇÃO CONSOLIDADA DE MATERIAL</h2>
                 </div>
-                <div style="display:flex; align-items:center; gap:20px;">
-                    <h2 style="margin:0; font-size: 18px;">Entrega de Kit Material</h2>
-                    <select id="sel-turma-mat" style="padding:6px; width:250px;" onchange="carregarGradeMaterial(this.value)">
-                        <option value="">-- Selecione a Turma --</option>
+
+                <div class="selector-turma-container" style="margin-bottom: 20px; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px;">
+                    <label style="color: white; font-weight: bold; margin-right: 10px;">Selecione a Turma Alvo:</label>
+                    <select id="sel-turma-material" onchange="carregarPainelEntregaMaterialTurma(this.value)" style="padding: 10px; width: 300px; border-radius: 6px;">
+                        <option value="">-- Escolha a Turma --</option>
+                        ${turmas.map(t => `<option value="${t.id}">${t.etapa_nome} - ${t.nome}</option>`).join('')}
                     </select>
                 </div>
-                <div id="acoes-material" style="display:none; gap:10px;">
-                    <button class="btn-mat btn-save-mat" onclick="salvarMaterialLote()">SALVAR ENTREGAS</button>
-                    <button class="btn-mat" onclick="carregarDashboard()">FECHAR</button>
-                </div>
-            </div>
-            <div id="grade-material-render" style="flex:1; overflow:auto;">
-                <p style="text-align:center; padding-top:50px; color:#999;">Selecione uma turma para carregar a grade de materiais.</p>
-            </div>
-        </div>
-    `;
 
-    const res = await fetch(`${API_URL}/escola/turmas-local`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
-    const turmas = await res.json();
-    const sel = document.getElementById('sel-turma-mat');
-    turmas.forEach(t => sel.innerHTML += `<option value="${t.id}">${t.nome}</option>`);
+                <div id="grade-material-render">
+                    <div class="glass-panel" style="text-align:center; padding: 40px; color: #64748b;">
+                        <h3>Selecione uma turma acima para validar o Kit Regulamentar por Etapa.</h3>
+                    </div>
+                </div>
+                <div id="acoes-material" style="display:none;"></div>
+            </div>
+        `;
+    } catch (err) {
+        notificar("Erro ao carregar painel de materiais.", "erro");
+    }
 }
 
 async function carregarGradeMaterial(turmaId) {
@@ -21825,21 +21836,15 @@ async function telaRelatorioConsolidado() {
         const dados = await res.json();
         if (!res.ok) throw new Error(dados.error);
 
-        // Totalizadores (Lógica original preservada)
         const totais = dados.reduce((acc, d) => {
-            acc.turmas     += Number(d.total_turmas);
-            acc.alunos     += Number(d.total_alunos);
-            acc.unifRec    += Number(d.uniformes_recebidos);
-            acc.unifParc   += Number(d.uniformes_parciais);
-            acc.unifPend   += Number(d.uniformes_pendentes);
-            acc.matRec     += Number(d.material_recebido);
-            acc.matPend    += Number(d.material_pendentes);
+            acc.turmas    += Number(d.total_turmas || 0);
+            acc.alunos    += Number(d.total_alunos || 0);
+            acc.unifRec   += Number(d.uniformes_recebidos || 0);
+            acc.unifPend  += Number(d.uniformes_pendentes || 0);
+            acc.matRec    += Number(d.material_recebido || 0);
+            acc.matPend   += Number(d.material_pendentes || 0);
             return acc;
-        }, {
-            turmas: 0, alunos: 0,
-            unifRec: 0, unifParc: 0, unifPend: 0,
-            matRec: 0, matPend: 0
-        });
+        }, { turmas: 0, alunos: 0, unifRec: 0, unifPend: 0, matRec: 0, matPend: 0 });
 
         app.innerHTML = `
             <style>
@@ -23203,90 +23208,212 @@ function gerarPDFPendenciaKit6() {
     win.document.close();
 }
 
+
+
+async function popularSelectProdutosUniforme() {
+    const select = document.getElementById('entrega-produto-id');
+    if (!select) return;
+
+    try {
+        const res = await fetch(`${API_URL}/escola/produtos-uniforme`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+        const produtos = await res.json();
+
+        if (produtos.length === 0) {
+            select.innerHTML = '<option value="">Nenhum produto cadastrado</option>';
+            return;
+        }
+
+        // Popula as opções mantendo o fundo escuro consistente com o seu layout de vidro
+        select.innerHTML = produtos.map(p => `
+            <option value="${p.id}" style="background:#1e293b; color:white;">${p.nome.toUpperCase()}</option>
+        `).join('');
+    } catch (err) {
+        console.error("Erro ao popular produtos de uniforme:", err);
+    }
+}
+
 async function telaEntregaUniformes() {
     const app = document.getElementById('app-content');
-    
-    app.innerHTML = `
-        <style>
-            .container-entrega { width: 100%; min-height: 100vh; background: #fff; color: #000; display: flex; flex-direction: column; }
-            .barra-superior { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; background: #f8f9fa; border-bottom: 2px solid #dee2e6; position: sticky; top: 0; z-index: 100; }
-            
-            /* Tabela com Layout Fixo para Colunas Iguais */
-            .tabela-uniforme { 
-                width: auto; /* Permite que a tabela termine antes da extremidade direita */
-                table-layout: fixed; 
-                border-collapse: collapse; 
-                margin-bottom: 20px;
-            }
+    app.innerHTML = '<div class="spinner" style="margin: 50px auto;"></div>';
 
-            .tabela-uniforme th, .tabela-uniforme td { 
-                border: 1px solid #dee2e6; 
-                text-align: center; 
-                overflow: hidden;
-            }
-            
-            /* Largura das Colunas */
-            .col-nome-aluno { width: 300px !important; text-align: left !important; padding-left: 10px !important; background: #f8f9fa; position: sticky; left: 0; z-index: 11; border-right: 2px solid #dee2e6 !important; }
-            .col-produto { width: 75px; !important; }
+    try {
+        const res = await fetch(`${API_URL}/escola/turmas`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+        const turmas = await res.json();
 
-            .header-vertical { 
-                height: 50px; /* Altura reduzida de 140px para 50px */
-                vertical-align: middle; 
-                background: #e9ecef; 
-            }                
-
-            .texto-vertical { 
-                writing-mode: horizontal-tb; /* Texto na horizontal */
-                transform: none; /* Remove a rotação */
-                font-weight: bold; 
-                font-size: 10px; 
-                line-height: 1.1; /* Aproxima as linhas nos nomes compostos */
-                margin: 0 auto; 
-                display: block;
-                text-align: center;
-            }            
-            
-            .select-tamanho { width: 95%; font-size: 11px; border: 1px solid #ccc; cursor: pointer; }
-            .select-tamanho:focus { border-color: #007bff; outline: none; }
-            .select-tamanho.esgotado { border: 2px solid #dc3545; background: #fff5f5; }
-            
-            .btn-salvar { background: #28a745; color: #fff; border: none; padding: 10px 25px; border-radius: 4px; cursor: pointer; font-weight: bold; }
-            .btn-salvar:hover { background: #218838; }
-            .status-ok { 
-                color: #16a34a; 
-                font-weight: bold; 
-                font-size: 9px; /* Fonte bem menor */
-                white-space: nowrap; /* Garante que fique tudo na mesma linha */
-                display: inline-block;
-                line-height: 1;
-            }
-        </style>
-
-        <div class="container-entrega">
-            <div class="barra-superior">
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid #e2e8f0; padding-bottom:15px; margin-bottom:20px;">
+        app.innerHTML = `
+            <div class="painel-vidro animate__animated animate__fadeIn" style="max-width: 1100px; margin: auto; padding: 25px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px;">
                     <button onclick="carregarDashboard()" class="btn-voltar-vidro">⬅️ VOLTAR</button>
+                    <h2 style="color:white; margin:0; font-size:1.3rem;">👕 DISTRIBUIÇÃO CONSOLIDADA DE UNIFORMES</h2>
                 </div>
-                <div style="display:flex; align-items:center; gap:20px;">
-                    <h2 style="margin:0;">Entrega de Uniformes</h2>
-                    <select id="filtro-turma" style="padding:8px; width:300px;" onchange="carregarGradeInteligente(this.value)">
-                        <option value="">-- Selecione a Turma --</option>
+
+                <div class="selector-turma-container" style="margin-bottom: 20px; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px;">
+                    <label style="color: white; font-weight: bold; margin-right: 10px;">Selecione a Turma Alvo:</label>
+                    <select id="sel-turma-uniforme" onchange="carregarPainelEntregaUniformeTurma(this.value)" style="padding: 10px; width: 300px; border-radius: 6px; color: #333; background-color: #fff;">
+                        <option value="" style="color: #333;">-- Escolha a Turma --</option>
+                        ${turmas.map(t => `<option value="${t.id}" style="color: #333;">${t.etapa_nome} - ${t.nome} (${t.qtd_alunos} alunos)</option>`).join('')}
                     </select>
                 </div>
-                <div id="controles-lote" style="display:none; gap:10px;">
-                    <button class="btn-salvar" onclick="salvarEntregasSemPerguntas()">SALVAR ENTREGAS</button>
-                    <button onclick="carregarDashboard()" style="padding:10px; cursor:pointer;">FECHAR</button>
+
+                <div id="wrapper-tabela">
+                    <div class="glass-panel" style="text-align:center; padding: 40px; color: #64748b;">
+                        <h3>Selecione uma turma acima para carregar o quadro de metas e saldos por uniforme.</h3>
+                    </div>
                 </div>
             </div>
-            <div id="wrapper-tabela" style="flex:1; overflow:auto;"></div>
-        </div>
-    `;
+        `;
+    } catch (err) {
+        notificar("Erro ao carregar painel de uniformes.", "erro");
+    }
+}
 
-    // Carregar lista de turmas
-    const res = await fetch(`${API_URL}/escola/turmas-local`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
-    const turmas = await res.json();
-    const sel = document.getElementById('filtro-turma');
-    turmas.forEach(t => sel.innerHTML += `<option value="${t.id}">${t.nome}</option>`);
+async function carregarPainelEntregaUniformeTurma(turmaId) {
+    if (!turmaId) {
+        document.getElementById('wrapper-tabela').innerHTML = `
+            <div class="glass-panel" style="text-align:center; padding: 40px; color: #64748b;">
+                <h3>Selecione uma turma acima para carregar o quadro de metas e saldos por uniforme.</h3>
+            </div>`;
+        return;
+    }
+
+    const wrapper = document.getElementById('wrapper-tabela');
+    wrapper.innerHTML = '<div class="spinner" style="margin: 30px auto;"></div>';
+
+    try {
+        // Buscaremos os produtos do tipo UNIFORMES e o histórico atual da turma de uma vez só
+        const resProdutos = await fetch(`${API_URL}/produtos?tipo=UNIFORMES`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+        const produtos = await resProdutos.json();
+
+        const resStatus = await fetch(`${API_URL}/escola/turmas/${turmaId}/status-uniformes`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+        const statusEntrega = await resStatus.json(); // Retorna o consolidado já entregue por produto_id
+
+        const turmaSelecionada = statusEntrega.turma;
+        
+        // Montagem da tabela detalhada produto por produto
+        let tabelaHTML = `
+            <div style="margin-top: 20px; color: white;">
+                <h3 style="color: #f1f5f9; margin-bottom: 15px;">📍 Quadro de Metas e Entregas - Turma: ${turmaSelecionada.nome} (${turmaSelecionada.qtd_alunos} Alunos)</h3>
+                
+                <table style="width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.05); border-radius: 8px; overflow: hidden; margin-bottom: 30px;">
+                    <thead>
+                        <tr style="background: rgba(0,0,0,0.3); text-align: left; color: #cbd5e1;">
+                            <th style="padding: 12px;">Produto</th>
+                            <th style="padding: 12px; text-align: center;">Meta da Turma</th>
+                            <th style="padding: 12px; text-align: center;">Qtd Já Entregue</th>
+                            <th style="padding: 12px; text-align: center;">Saldo Disponível p/ Turma</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        produtos.forEach(p => {
+            const entregue = parseInt(statusEntrega.entregas[p.id] || 0, 10);
+            
+            // Tratamento especial de exibição visual para os grupos combinados de gênero
+            let metaExibicao = turmaSelecionada.qtd_alunos;
+            let saldoDisponivel = turmaSelecionada.qtd_alunos - entregue;
+            let observacaoGrupo = "";
+
+            if (p.nome === 'SHORT' || p.nome === 'SHORT SAIA') {
+                const somaShorts = parseInt(statusEntrega.grupos.shorts || 0, 10);
+                saldoDisponivel = turmaSelecionada.qtd_alunos - somaShorts;
+                observacaoGrupo = " <small style='color:#94a3b8;'>(Grupo Shorts)</small>";
+            } else if (p.nome === 'CALCA MAS' || p.nome === 'CALCA FEM') {
+                const somaCalcas = parseInt(statusEntrega.grupos.calcas || 0, 10);
+                saldoDisponivel = turmaSelecionada.qtd_alunos - somaCalcas;
+                observacaoGrupo = " <small style='color:#94a3b8;'>(Grupo Calças)</small>";
+            }
+
+            tabelaHTML += `
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <td style="padding: 12px; font-weight: bold;">${p.nome}${observacaoGrupo}</td>
+                    <td style="padding: 12px; text-align: center;">${metaExibicao}</td>
+                    <td style="padding: 12px; text-align: center; color: #4ade80; font-weight: bold;">${entregue}</td>
+                    <td style="padding: 12px; text-align: center; color: ${saldoDisponivel <= 0 ? '#f87171' : '#60a5fa'}; font-weight: bold;">${saldoDisponivel}</td>
+                </tr>
+            `;
+        });
+
+        tabelaHTML += `
+                    </tbody>
+                </table>
+
+                <div style="background: rgba(255,255,255,0.03); padding: 20px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                    <h4 style="margin-top: 0; color: #f1f5f9; margin-bottom: 15px;">Registrar Nova Entrega de Uniforme</h4>
+                    <div style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+                        
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <label style="font-size: 0.85rem; color: #cbd5e1;">Selecione o Uniforme:</label>
+                            <select id="form-produto-id" style="padding: 10px; width: 250px; border-radius: 6px; color: #333; background: #fff;">
+                                ${produtos.map(p => `<option value="${p.id}" style="color: #333;">${p.nome}</option>`).join('')}
+                            </select>
+                        </div>
+
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <label style="font-size: 0.85rem; color: #cbd5e1;">Tamanho:</label>
+                            <select id="form-tamanho" style="padding: 10px; width: 100px; border-radius: 6px; color: #333; background: #fff;">
+                                <option value="P" style="color: #333;">P</option>
+                                <option value="M" style="color: #333;">M</option>
+                                <option value="G" style="color: #333;">G</option>
+                                <option value="GG" style="color: #333;">GG</option>
+                                <option value="2" style="color: #333;">2</option>
+                                <option value="4" style="color: #333;">4</option>
+                                <option value="6" style="color: #333;">6</option>
+                                <option value="8" style="color: #333;">8</option>
+                                <option value="10" style="color: #333;">10</option>
+                                <option value="12" style="color: #333;">12</option>
+                                <option value="14" style="color: #333;">14</option>
+                            </select>
+                        </div>
+
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <label style="font-size: 0.85rem; color: #cbd5e1;">Qtd. a Entregar:</label>
+                            <input type="number" id="form-quantidade" value="1" min="1" style="padding: 10px; width: 120px; border-radius: 6px; border: 1px solid #ccc; color:#333; background:#fff;">
+                        </div>
+
+                        <button onclick="executarEntregaUniformeLote(${turmaId})" class="btn-acao-vidro" style="padding: 11px 25px; height: 41px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
+                            REGISTRAR ENTREGA
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        wrapper.innerHTML = tabelaHTML;
+    } catch (err) {
+        wrapper.innerHTML = `<div style="color: #f87171; padding: 20px;">Erro ao processar dados da turma: ${err.message}</div>`;
+    }
+}
+
+async function executarEntregaUniformeLote(turmaId) {
+    const produtoId = document.getElementById('form-produto-id').value;
+    const tamanho = document.getElementById('form-tamanho').value;
+    const quantidadeEntregue = document.getElementById('form-quantidade').value;
+
+    try {
+        // Chamada direta para a NOVA rota exclusiva de Uniformes
+        const res = await fetch(`${API_URL}/escola/turmas/registrar-entrega-uniforme-lote`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${TOKEN}`
+            },
+            body: JSON.stringify({
+                turmaId,
+                produtoId,
+                quantidadeEntregue: parseInt(quantidadeEntregue, 10),
+                tamanho
+            })
+        });
+
+        const dados = await res.json();
+        if (!res.ok) throw new Error(dados.error || "Erro ao registrar entrega.");
+
+        notificar(dados.message, "sucesso");
+        carregarPainelEntregaUniformeTurma(turmaId); // Recarrega a tabela atualizando os saldos instantaneamente!
+    } catch (err) {
+        notificar(err.message, "erro");
+    }
 }
 
 async function carregarGradeInteligente(turmaId) {
@@ -24191,6 +24318,240 @@ async function abrirModalLocalV3(local = null) {
     }
 }
 
+async function carregarPainelEntregaTurma(turmaId) {
+    const wrapper = document.getElementById('wrapper-tabela');
+    if (!turmaId) {
+        wrapper.innerHTML = `<div class="glass-panel" style="text-align:center; padding: 40px; color: #64748b;"><h3>Selecione uma turma acima para gerenciar as entregas.</h3></div>`;
+        return;
+    }
+    wrapper.innerHTML = `<div class="loading-spinner"></div>`;
+
+    try {
+        const res = await fetch(`${API_URL}/relatorios/status-turmas-geral`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+        const turmas = await res.json();
+        const dadosTurma = turmas.find(t => t.turma_id == turmaId);
+
+        if (!dadosTurma) throw new Error("Dados da turma não localizados.");
+
+        const dataFormatada = dadosTurma.data_entrega_uniforme 
+            ? new Date(dadosTurma.data_entrega_uniforme).toLocaleDateString('pt-BR') 
+            : 'Nenhuma entrega realizada';
+
+        // Renderização com os nomes exatos retornados pela query e com cards estilizados inline
+        wrapper.innerHTML = `
+            <div class="animate__animated animate__fadeIn">
+                <h2 style="color: #fbbf24; margin-top: 15px; margin-bottom: 5px;">📍 Turma: ${dadosTurma.turma_nome}</h2>
+                <small style="color: rgba(255,255,255,0.6);">Última entrega de uniformes: <strong>${dataFormatada}</strong></small>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin: 20px 0;">
+                    <div class="painel-vidro" style="padding: 15px; text-align: center; border-left: 4px solid #0284c7;">
+                        <h3 style="margin:0; font-size:0.85rem; color:rgba(255,255,255,0.7);">Total de Alunos</h3>
+                        <p style="margin:10px 0 0 0; font-size:1.6rem; font-weight:bold; color:white;">${dadosTurma.total_alunos || 0}</p>
+                    </div>
+                    <div class="painel-vidro" style="padding: 15px; text-align: center; border-left: 4px solid #16a34a;">
+                        <h3 style="margin:0; font-size:0.85rem; color:rgba(255,255,255,0.7);">Kits Entregues</h3>
+                        <p style="margin:10px 0 0 0; font-size:1.6rem; font-weight:bold; color:#4ade80;">${dadosTurma.qtd_recebeu_uniforme || 0}</p>
+                    </div>
+                    <div class="painel-vidro" style="padding: 15px; text-align: center; border-left: 4px solid #dc2626;">
+                        <h3 style="margin:0; font-size:0.85rem; color:rgba(255,255,255,0.7);">Kits Restantes</h3>
+                        <p style="margin:10px 0 0 0; font-size:1.6rem; font-weight:bold; color:#f87171;">${dadosTurma.qtd_falta_uniforme || 0}</p>
+                    </div>
+                </div>
+
+                <div class="secao-acao-entrega" style="margin-top: 25px;">
+                    <h3 style="color:white;"><i class="fas fa-tshirt"></i> Registrar Distribuição de Uniformes</h3>
+                    <div style="display: flex; align-items: center; gap: 15px; margin-top: 15px; flex-wrap: wrap;">
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <label style="font-size: 0.85rem; font-weight: bold; color:white;">Selecione o Produto:</label>
+                            <select id="entrega-produto-id" style="padding: 12px; width: 280px; border-radius:8px; background:rgba(0,0,0,0.3); color:white; border:1px solid rgba(255,255,255,0.2);"></select>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <label style="font-size: 0.85rem; font-weight: bold; color:white;">Tamanho:</label>
+                            <select id="entrega-tamanho" style="padding: 12px; width: 100px; border-radius:8px; background:rgba(0,0,0,0.3); color:white; border:1px solid rgba(255,255,255,0.2);">
+                                <option value="P">P</option><option value="M">M</option><option value="G">G</option><option value="GG">GG</option><option value="N/A">N/A</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <label style="font-size: 0.85rem; font-weight: bold; color:white;">Qtd. a Entregar:</label>
+                            <input type="number" id="entrega-quantidade" class="input-vidro" min="1" max="${dadosTurma.qtd_falta_uniforme || 0}" value="1" style="padding: 10px; width: 120px; border-radius:8px; text-align:center;">
+                        </div>
+                        <div style="display: flex; align-items: flex-end; padding-top: 20px;">
+                            <button class="btn-vidro" style="background:#2563eb; color:white; border:none; padding:12px 25px; font-weight:bold;" onclick="processarEntregaConsolidada(${turmaId}, 'UNIFORME')">REGISTRAR ENTREGA</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        // Executa a carga dos produtos logo após desenhar o select na tela
+        await popularSelectProdutosUniforme();
+    } catch (err) {
+        notificar("Erro ao carregar painel da turma.", "erro");
+    }
+}
+
+async function carregarPainelEntregaMaterialTurma(turmaId) {
+    const render = document.getElementById('grade-material-render');
+    if (!turmaId) {
+        render.innerHTML = `<div class="glass-panel" style="text-align:center; padding: 40px; color: #64748b;"><h3>Selecione uma turma para gerenciar materiais.</h3></div>`;
+        return;
+    }
+    render.innerHTML = '<div style="padding:20px;">Sincronizando estoque...</div>';
+
+    try {
+        const resStatus = await fetch(`${API_URL}/relatorios/status-turmas-geral`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+        const turmas = await resStatus.json();
+        const dadosTurma = turmas.find(t => t.turma_id == turmaId);
+
+        const resGrade = await fetch(`${API_URL}/escola/material/grade/${turmaId}`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+        const dataGrade = await resGrade.json();
+
+        const etapa = parseInt(dataGrade.turma.etapa_id, 10);
+        let idPermitido = 0;
+        if (etapa === 1 || etapa === 2) idPermitido = 1;
+        else if (etapa === 3 || etapa === 4) idPermitido = 2;
+        else if (etapa >= 5 && etapa <= 9) idPermitido = 3;
+        else if (etapa >= 10 && etapa <= 13) idPermitido = 4;
+        else if (etapa >= 14 && etapa <= 22) idPermitido = 5;
+
+        const kitRecomendado = dataGrade.produtos.find(p => p.id === idPermitido);
+        const estoqueKit = dataGrade.estoque.find(e => e.produto_id === idPermitido);
+        const qtdDisponivelEstoque = estoqueKit ? estoqueKit.quantidade : 0;
+        const dataFormatada = dadosTurma.data_entrega_material ? new Date(dadosTurma.data_entrega_material).toLocaleDateString('pt-BR') : 'Nenhuma entrega';
+
+        render.innerHTML = `
+            <div class="animate__animated animate__fadeIn" style="padding: 10px 20px;">
+                <h2 style="color: #16a34a; margin-bottom: 5px;">📍 Turma: ${dadosTurma.turma_nome}</h2>
+                <small style="color: #64748b;">Última entrega: <strong>${dataFormatada}</strong></small>
+
+                <div class="painel-status-material">
+                    <div class="card-mat" style="border-left-color: #64748b;"><h3>Total Alunos</h3><p>${dadosTurma.total_alunos}</p></div>
+                    <div class="card-mat" style="border-left-color: #16a34a;"><h3>Kits Entregues</h3><p>${dadosTurma.qtd_recebeu_material}</p></div>
+                    <div class="card-mat" style="border-left-color: #dc2626;"><h3>Kits Restantes</h3><p>${dadosTurma.qtd_falta_material}</p></div>
+                </div>
+
+                <div class="alerta-kit">💡 Kit associado à etapa: <strong>${kitRecomendado ? kitRecomendado.nome.toUpperCase() : 'NÃO IDENTIFICADO'}</strong></div>
+
+                <div class="secao-acao-entrega">
+                    <h3>✏️ Registrar Distribuição de Kits</h3>
+                    <div style="display: flex; align-items: center; gap: 15px; margin-top: 15px; flex-wrap: wrap;">
+                        <input type="hidden" id="entrega-produto-id" value="${idPermitido}">
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <label style="font-size: 0.85rem; font-weight: bold;">Item:</label>
+                            <input type="text" style="padding: 8px; width: 280px; background: #e2e8f0; border: 1px solid #cbd5e1; font-weight: bold;" value="${kitRecomendado ? kitRecomendado.nome : 'Erro'}" disabled>
+                            <small style="color: #2563eb;">Estoque físico: <strong>${qtdDisponivelEstoque} un.</strong></small>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <label style="font-size: 0.85rem; font-weight: bold;">Qtd. de Kits:</label>
+                            <input type="number" id="entrega-quantidade" class="input-qtd-entrega" min="1" max="${dadosTurma.qtd_falta_material}" value="${dadosTurma.qtd_falta_material}">
+                        </div>
+                        <div style="display: flex; align-items: flex-end; padding-top: 15px;">
+                            <button class="btn-registrar-lote" onclick="processarEntregaConsolidada(${turmaId}, 'MATERIAL')">REGISTRAR LOTE</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    } catch (err) {
+        render.innerHTML = `<div style="padding:20px; color:red;">Erro ao sincronizar dados.</div>`;
+    }
+}
+
+// Ajustado para aceitar o limite máximo dinamicamente baseado nas colunas geradas
+async function processarEntregaConsolidada(turmaId, tipoKit) {
+    const produtoId = document.getElementById('entrega-produto-id').value;
+    const quantidadeInput = document.getElementById('entrega-quantidade');
+    const quantidade = parseInt(quantidadeInput.value, 10);
+    const maxPermitido = parseInt(quantidadeInput.max, 10); // Captura o max injetado pelas colunas geradas
+    const tamanhoSelect = document.getElementById('entrega-tamanho');
+    const tamanho = tamanhoSelect ? tamanhoSelect.value : 'N/A';
+
+    if (!produtoId) return notificar('Selecione um produto.', 'aviso');
+    if (!quantidade || quantidade <= 0) return notificar('Insira uma quantidade válida.', 'aviso');
+    
+    // Validação extra de segurança no Front-end baseada no saldo real da tabela turmas
+    if (quantidade > maxPermitido) {
+        return notificar(`Operação cancelada. A quantidade digitada (${quantidade}) é maior do que o saldo restante necessário para a turma (${maxPermitido}).`, 'erro');
+    }
+
+    if (!confirm(`Confirmar a entrega de ${quantidade} kit(s) [${tipoKit}] para esta turma?\nBaixa automática no estoque.`)) return;
+
+    const btn = document.querySelector('.btn-registrar-lote');
+    const txtOriginal = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = 'PROCESSANDO...';
+
+    try {
+        const res = await fetch(`${API_URL}/escola/turmas/registrar-entrega-lote`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+            body: JSON.stringify({ turmaId, produtoId, tipoKit, quantidadeEntregue: quantidade, tamanho })
+        });
+        const resultado = await res.json();
+        if (!res.ok) throw new Error(resultado.error);
+
+        notificar('Entrega registrada com sucesso!', 'sucesso');
+        if (tipoKit === 'UNIFORME') await carregarPainelEntregaTurma(turmaId);
+        else await carregarPainelEntregaMaterialTurma(turmaId);
+    } catch (err) {
+        notificar(`Erro: ${err.message}`, 'erro');
+    } finally {
+        btn.disabled = false; btn.innerHTML = txtOriginal;
+    }
+}
+
+// Ambas as funções usam a mesma rota de relatório. Ajustado para ler as propriedades corretas do psql:
+// t.qtd_recebeu_uniforme, t.qtd_falta_uniforme, t.qtd_recebeu_material, t.qtd_falta_material
+
+async function gerarRelatorioTurmasPorStatus(tipoProduto, statusDesejado) {
+    const container = document.getElementById('resultado-relatorio');
+    container.innerHTML = `<div class="loading-spinner"></div>`;
+
+    try {
+        const res = await fetch(`${API_URL}/relatorios/status-turmas-geral`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+        const turmas = await res.json();
+        if (!res.ok) throw new Error('Falha ao processar.');
+
+        const turmasFiltradas = turmas.filter(t => {
+            if (tipoProduto === 'MATERIAL') {
+                return statusDesejado === 'pendente' ? t.qtd_falta_material > 0 : t.qtd_falta_material == 0;
+            } else {
+                return statusDesejado === 'pendente' ? t.qtd_falta_uniforme > 0 : t.qtd_falta_uniforme == 0;
+            }
+        });
+
+        container.innerHTML = `
+            <div class="painel-vidro animate__animated animate__fadeInUp" style="padding: 20px;">
+                <h3 style="color: ${statusDesejado === 'pendente' ? '#f59e0b' : '#10b981'};">
+                    Relação de Turmas — ${statusDesejado.toUpperCase()} (${turmasFiltradas.length})
+                </h3>
+                <table class="tabela-entrega" style="width:100%; color:white;">
+                    <thead>
+                        <tr>
+                            <th>NOME DA TURMA</th><th>TOTAL ALUNOS</th><th>ENTREGUES</th><th>RESTANTES</th><th>ÚLTIMA ENTREGA</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${turmasFiltradas.map(t => {
+                            const entregues = tipoProduto === 'MATERIAL' ? t.qtd_recebeu_material : t.qtd_recebeu_uniforme;
+                            const faltantes = tipoProduto === 'MATERIAL' ? t.qtd_falta_material : t.qtd_falta_uniforme;
+                            const dataCrua = tipoProduto === 'MATERIAL' ? t.data_entrega_material : t.data_entrega_uniforme;
+                            return `
+                                <tr>
+                                    <td><strong>${t.turma_nome}</strong></td>
+                                    <td>${t.total_alunos}</td>
+                                    <td style="color:#10b981;">${entregues}</td>
+                                    <td style="color:${faltantes > 0 ? '#ef4444' : '#fff'};">${faltantes}</td>
+                                    <td>${dataCrua ? new Date(dataCrua).toLocaleDateString('pt-BR') : '—'}</td>
+                                </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+    } catch (err) {
+        container.innerHTML = `<p style="color:red;">${err.message}</p>`;
+    }
+}
+
 window.telaVisualizarEstoque = telaVisualizarEstoque;
 window.telaAbastecerEstoque = telaAbastecerEstoque;
 window.telaAdminGerenciarSolicitacoes = telaAdminGerenciarSolicitacoes;
@@ -24198,3 +24559,164 @@ window.telaAdminGerenciarSolicitacoes = telaAdminGerenciarSolicitacoes;
 document.addEventListener('DOMContentLoaded', () => {
     inicializarFundo();
 });
+
+
+// ============================================================================
+// MÓDULO INDEPENDENTE - CRUD DE BENS CONTRATADOS
+// Rotas exclusivas: /api/contratados. Não utiliza nem altera patrimonios/produtos.
+// ============================================================================
+let bensContratadosOpcoes = { locais: [], setores: [] };
+let bemContratadoEmEdicao = null;
+
+function bcEscapar(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
+async function telaBensContratados() {
+    const app = document.getElementById('app-content');
+    app.innerHTML = '<div class="loading-spinner"></div>';
+    try {
+        const [opcoesRes, listaRes] = await Promise.all([
+            fetch(`${API_URL}/api/contratados/opcoes`, { headers: { Authorization: `Bearer ${TOKEN}` } }),
+            fetch(`${API_URL}/api/contratados`, { headers: { Authorization: `Bearer ${TOKEN}` } })
+        ]);
+        if (!opcoesRes.ok || !listaRes.ok) throw new Error('Não foi possível acessar o módulo de bens contratados.');
+        bensContratadosOpcoes = await opcoesRes.json();
+        const bens = await listaRes.json();
+        app.innerHTML = `
+            <div style="max-width:1200px;margin:25px auto;padding:20px;background:#fff;border-radius:12px;color:#1f2937;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                    <h2 style="margin:0;color:#123b67;">BENS CONTRATADOS</h2>
+                    <div>
+                        <button class="btn-voltar-vidro" onclick="carregarDashboard()">VOLTAR</button>
+                        <button class="btn-vidro" onclick="abrirFormularioBemContratado()">NOVO BEM</button>
+                    </div>
+                </div>
+                <p style="color:#64748b;">Cadastro independente dos bens patrimoniados.</p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:15px 0;">
+                    <input id="bcBusca" placeholder="Buscar código..." style="padding:10px;border:1px solid #cbd5e1;border-radius:7px;">
+                    <select id="bcFiltroProduto" style="padding:10px;border:1px solid #cbd5e1;border-radius:7px;">
+                        <option value="">Todos os produtos</option><option value="CPU">CPU</option><option value="MONITOR">MONITOR</option>
+                    </select>
+                    <select id="bcFiltroLocal" style="padding:10px;border:1px solid #cbd5e1;border-radius:7px;">
+                        <option value="">Todos os locais</option>
+                        ${bensContratadosOpcoes.locais.map(x=>`<option value="${x.id}">${bcEscapar(x.nome)}</option>`).join('')}
+                    </select>
+                    <button class="btn-vidro" onclick="filtrarBensContratados()">FILTRAR</button>
+                </div>
+                <div id="bcFormulario"></div>
+                <div id="bcTabela" style="overflow-x:auto;">${bcRenderTabela(bens)}</div>
+                <div id="bcMensagem" role="status" style="margin-top:12px;"></div>
+            </div>`;
+        window.bcDados = bens;
+    } catch (e) {
+        app.innerHTML = `<div style="padding:25px;background:#fff;border-radius:10px;color:#b91c1c;">${bcEscapar(e.message)}<br><button onclick="carregarDashboard()">VOLTAR</button></div>`;
+    }
+}
+
+function bcRenderTabela(lista) {
+    if (!lista.length) return '<p style="padding:18px;text-align:center;">Nenhum bem contratado encontrado.</p>';
+    return `<table style="width:100%;border-collapse:collapse;min-width:720px;">
+        <thead><tr style="background:#eaf1f8;text-align:left;">
+            <th style="padding:10px;">Código</th><th>Produto</th><th>Local</th><th>Setor</th><th>Ações</th>
+        </tr></thead><tbody>${lista.map(b=>`
+            <tr style="border-bottom:1px solid #e5e7eb;">
+                <td style="padding:10px;">${bcEscapar(b.codigo)}</td><td>${bcEscapar(b.produto)}</td>
+                <td>${bcEscapar(b.local_nome)}</td><td>${bcEscapar(b.setor_nome)}</td>
+                <td style="white-space:nowrap;">
+                    <button onclick="editarBemContratado(${b.id})">Editar</button>
+                    <button onclick="excluirBemContratado(${b.id})" style="color:#b91c1c;">Excluir</button>
+                </td>
+            </tr>`).join('')}</tbody></table>`;
+}
+
+async function filtrarBensContratados() {
+    const busca = document.getElementById('bcBusca')?.value || '';
+    const produto = document.getElementById('bcFiltroProduto')?.value || '';
+    const local_id = document.getElementById('bcFiltroLocal')?.value || '';
+    const qs = new URLSearchParams({ busca, produto, local_id });
+    const res = await fetch(`${API_URL}/api/contratados?${qs}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
+    const dados = await res.json();
+    if (!res.ok) return bcMensagem(dados.error || 'Falha ao filtrar.', true);
+    document.getElementById('bcTabela').innerHTML = bcRenderTabela(dados);
+}
+
+function abrirFormularioBemContratado(bem = null) {
+    bemContratadoEmEdicao = bem ? bem.id : null;
+    const setores = bensContratadosOpcoes.setores.filter(s => !bem || Number(s.local_id) === Number(bem.local_id));
+    document.getElementById('bcFormulario').innerHTML = `
+        <form onsubmit="salvarBemContratado(event)" style="padding:15px;margin:15px 0;background:#f1f5f9;border-radius:9px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+            <input id="bcCodigo" required maxlength="100" placeholder="Código" value="${bcEscapar(bem?.codigo || '')}" style="padding:10px;">
+            <select id="bcProduto" required style="padding:10px;">
+                <option value="CPU" ${bem?.produto==='CPU'?'selected':''}>CPU</option>
+                <option value="MONITOR" ${bem?.produto==='MONITOR'?'selected':''}>MONITOR</option>
+            </select>
+            <select id="bcLocal" required onchange="bcAtualizarSetores()" style="padding:10px;">
+                <option value="">Selecione o local</option>
+                ${bensContratadosOpcoes.locais.map(l=>`<option value="${l.id}" ${Number(bem?.local_id)===Number(l.id)?'selected':''}>${bcEscapar(l.nome)}</option>`).join('')}
+            </select>
+            <select id="bcSetor" required style="padding:10px;">
+                <option value="">Selecione o setor</option>
+                ${setores.map(s=>`<option value="${s.id}" ${Number(bem?.setor_id)===Number(s.id)?'selected':''}>${bcEscapar(s.nome)}</option>`).join('')}
+            </select>
+            <div style="display:flex;gap:8px;grid-column:1/-1;">
+                <button type="submit" class="btn-vidro">SALVAR</button>
+                <button type="button" onclick="document.getElementById('bcFormulario').innerHTML=''" class="btn-voltar-vidro">CANCELAR</button>
+            </div>
+        </form>`;
+}
+
+function bcAtualizarSetores() {
+    const localId = Number(document.getElementById('bcLocal').value);
+    const select = document.getElementById('bcSetor');
+    select.innerHTML = '<option value="">Selecione o setor</option>' +
+        bensContratadosOpcoes.setores.filter(s=>Number(s.local_id)===localId)
+        .map(s=>`<option value="${s.id}">${bcEscapar(s.nome)}</option>`).join('');
+}
+
+async function salvarBemContratado(event) {
+    event.preventDefault();
+    const payload = {
+        codigo: document.getElementById('bcCodigo').value.trim(),
+        produto: document.getElementById('bcProduto').value,
+        local_id: Number(document.getElementById('bcLocal').value),
+        setor_id: Number(document.getElementById('bcSetor').value)
+    };
+    const url = bemContratadoEmEdicao
+        ? `${API_URL}/api/contratados/${bemContratadoEmEdicao}`
+        : `${API_URL}/api/contratados`;
+    const res = await fetch(url, {
+        method: bemContratadoEmEdicao ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) return bcMensagem(data.error || 'Não foi possível salvar.', true);
+    bcMensagem('Bem contratado salvo com sucesso.');
+    await telaBensContratados();
+}
+
+function editarBemContratado(id) {
+    const bem = (window.bcDados || []).find(x=>Number(x.id)===Number(id));
+    if (bem) abrirFormularioBemContratado(bem);
+}
+
+async function excluirBemContratado(id) {
+    if (!confirm('Confirma a exclusão deste bem contratado?')) return;
+    const res = await fetch(`${API_URL}/api/contratados/${id}`, {
+        method: 'DELETE', headers: { Authorization: `Bearer ${TOKEN}` }
+    });
+    const data = await res.json();
+    if (!res.ok) return bcMensagem(data.error || 'Não foi possível excluir.', true);
+    await telaBensContratados();
+}
+
+function bcMensagem(msg, erro = false) {
+    const el = document.getElementById('bcMensagem');
+    if (el) {
+        el.textContent = msg;
+        el.style.color = erro ? '#b91c1c' : '#15803d';
+    }
+}

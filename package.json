@@ -1,5 +1,10 @@
 {
   "dependencies": {
-    "multer": "^2.0.2"
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.0.2",
+    "pg": "^8.22.0"
   }
 }

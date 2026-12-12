@@ -2471,6 +2471,54 @@ router.get('/escola/minhas-remessas-transporte', verificarToken, async (req, res
     }
 });
 
+// Abertura de chamado de manutenção de impressora com snapshot do equipamento selecionado.
+router.post('/impressoras/chamado-manutencao', verificarToken, async (req, res) => {
+    const { impressora_id, motivo, observacoes, modalidade_equipamento, bem_contratado_id } = req.body;
+    const modalidades = ['TODOS_EQUIPAMENTOS', 'EQUIPAMENTO_PROPRIO', 'EQUIPAMENTO_CONTRATADO'];
+    try {
+        const usuario = await db.query('SELECT local_id FROM usuarios WHERE id = $1', [req.userId]);
+        const localId = usuario.rows[0]?.local_id;
+        if (!localId) return res.status(400).json({ error: 'Usuário sem local vinculado.' });
+        if (!modalidades.includes(modalidade_equipamento)) {
+            return res.status(400).json({ error: 'Selecione a modalidade do equipamento.' });
+        }
+        const impressora = await db.query('SELECT id FROM impressoras WHERE id = $1 AND local_id = $2', [impressora_id, localId]);
+        if (!impressora.rowCount) return res.status(403).json({ error: 'Impressora não pertence ao seu local.' });
+
+        let snapshot = { id: null, codigo: null, tipo: null, setor: null };
+        if (modalidade_equipamento === 'EQUIPAMENTO_CONTRATADO') {
+            if (!bem_contratado_id) return res.status(400).json({ error: 'Selecione um equipamento contratado.' });
+            const bem = await db.query(`
+                SELECT bc.id, bc.codigo, bc.produto, s.nome AS setor
+                FROM bens_contratados bc
+                JOIN setores s ON s.id = bc.setor_id
+                WHERE bc.id = $1 AND bc.local_id = $2
+                  AND COALESCE(bc.ativo, TRUE) = TRUE
+            `, [bem_contratado_id, localId]);
+            if (!bem.rowCount) return res.status(403).json({ error: 'Equipamento contratado inválido para seu local.' });
+            snapshot = { id: bem.rows[0].id, codigo: bem.rows[0].codigo, tipo: bem.rows[0].produto, setor: bem.rows[0].setor };
+        }
+
+        const check = await db.query(
+            "SELECT id FROM chamados_impressora WHERE impressora_id = $1 AND tipo = 'manutencao' AND status = 'ABERTO'",
+            [impressora_id]
+        );
+        if (check.rowCount) return res.status(400).json({ error: 'Já existe um chamado de manutenção em aberto para esta impressora.' });
+
+        await db.query(`
+            INSERT INTO chamados_impressora
+              (impressora_id, tipo, motivo, observacoes, modalidade_equipamento, bem_contratado_id,
+               equipamento_codigo, equipamento_tipo, equipamento_setor)
+            VALUES ($1, 'manutencao', $2, $3, $4, $5, $6, $7, $8)
+        `, [impressora_id, motivo || null, observacoes || null, modalidade_equipamento,
+            snapshot.id, snapshot.codigo, snapshot.tipo, snapshot.setor]);
+        res.json({ message: 'Solicitação registrada com sucesso!' });
+    } catch (err) {
+        console.error('Erro ao abrir manutenção de impressora:', err.message);
+        res.status(500).json({ error: 'Não foi possível registrar o chamado.' });
+    }
+});
+
 router.post('/impressoras/chamado', verificarToken, async (req, res) => {
     const { impressora_id, tipo, motivo, observacoes } = req.body;
     try {
@@ -5193,34 +5241,64 @@ router.get('/patrimonio/escola/resumo', verificarToken, async (req, res) => {
     }
 });
 
-router.post('/computadores/chamados/abrir', verificarToken, async (req, res) => {
-    const { tipo_defeito, motivo } = req.body;
-    const usuario_id = req.userId; // ID obtido do token pelo middleware verificarToken
-
+// Consulta isolada dos equipamentos contratados do próprio local do usuário.
+router.get('/computadores/bens-contratados/meus', verificarToken, async (req, res) => {
     try {
-        // 1. Procura o local_id do utilizador logado diretamente na tabela 'usuarios'
-        const userRes = await db.query("SELECT local_id FROM usuarios WHERE id = $1", [usuario_id]);
-        const local_id_usuario = userRes.rows[0]?.local_id;
+        const usuario = await db.query('SELECT local_id FROM usuarios WHERE id = $1', [req.userId]);
+        const localId = usuario.rows[0]?.local_id;
+        if (!localId) return res.status(400).json({ error: 'Usuário sem local vinculado.' });
+        const result = await db.query(`
+            SELECT bc.id, bc.codigo, bc.produto, s.nome AS setor
+            FROM bens_contratados bc
+            JOIN setores s ON s.id = bc.setor_id
+            WHERE bc.local_id = $1
+              AND COALESCE(bc.ativo, TRUE) = TRUE
+            ORDER BY bc.codigo
+        `, [localId]);
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: 'Não foi possível listar os equipamentos contratados.' });
+    }
+});
 
-        // 2. Verifica se o utilizador tem um local atribuído
-        if (!local_id_usuario) {
-            return res.status(400).json({ 
-                error: "Utilizador sem local vinculado. Verifique o cadastro na tabela 'usuarios'." 
-            });
+router.post('/computadores/chamados/abrir', verificarToken, async (req, res) => {
+    const { tipo_defeito, motivo, modalidade_equipamento, bem_contratado_id } = req.body;
+    const usuario_id = req.userId;
+    const modalidades = ['TODOS_EQUIPAMENTOS', 'EQUIPAMENTO_PROPRIO', 'EQUIPAMENTO_CONTRATADO'];
+    try {
+        const userRes = await db.query('SELECT local_id FROM usuarios WHERE id = $1', [usuario_id]);
+        const localId = userRes.rows[0]?.local_id;
+        if (!localId) return res.status(400).json({ error: 'Usuário sem local vinculado.' });
+        if (!tipo_defeito || !modalidades.includes(modalidade_equipamento)) {
+            return res.status(400).json({ error: 'Informe o tipo de defeito e a modalidade do equipamento.' });
         }
 
-        // 3. Insere o chamado utilizando o local_id recuperado na consulta anterior
-        await db.query(
-            `INSERT INTO chamados_computador (local_id, usuario_origem_id, tipo_defeito, motivo, status, data_abertura) 
-             VALUES ($1, $2, $3, $4, 'ABERTO', NOW())`,
-            [local_id_usuario, usuario_id, tipo_defeito, motivo]
-        );
+        let snapshot = { id: null, codigo: null, tipo: null, setor: null };
+        if (modalidade_equipamento === 'EQUIPAMENTO_CONTRATADO') {
+            if (!bem_contratado_id) return res.status(400).json({ error: 'Selecione um equipamento contratado.' });
+            const bem = await db.query(`
+                SELECT bc.id, bc.codigo, bc.produto, s.nome AS setor
+                FROM bens_contratados bc
+                JOIN setores s ON s.id = bc.setor_id
+                WHERE bc.id = $1 AND bc.local_id = $2
+                  AND COALESCE(bc.ativo, TRUE) = TRUE
+            `, [bem_contratado_id, localId]);
+            if (!bem.rowCount) return res.status(403).json({ error: 'Equipamento não encontrado ou não pertence ao seu local.' });
+            snapshot = { id: bem.rows[0].id, codigo: bem.rows[0].codigo, tipo: bem.rows[0].produto, setor: bem.rows[0].setor };
+        }
 
-        res.json({ success: true, message: "Chamado de manutenção registado!" });
+        await db.query(`
+            INSERT INTO chamados_computador
+              (local_id, usuario_origem_id, tipo_defeito, motivo, status, data_abertura,
+               modalidade_equipamento, bem_contratado_id, equipamento_codigo, equipamento_tipo, equipamento_setor)
+            VALUES ($1, $2, $3, $4, 'ABERTO', NOW(), $5, $6, $7, $8, $9)
+        `, [localId, usuario_id, tipo_defeito, motivo || null, modalidade_equipamento,
+            snapshot.id, snapshot.codigo, snapshot.tipo, snapshot.setor]);
 
+        res.json({ success: true, message: 'Chamado de manutenção registrado!' });
     } catch (err) {
-        console.error("Erro ao abrir chamado PC:", err.message);
-        res.status(500).json({ error: "Erro interno no servidor: " + err.message });
+        console.error('Erro ao abrir chamado PC:', err.message);
+        res.status(500).json({ error: 'Erro interno ao registrar chamado.' });
     }
 });
 

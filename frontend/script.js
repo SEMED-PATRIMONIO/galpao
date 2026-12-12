@@ -420,6 +420,7 @@ async function carregarDashboard() {
     else if (perfil === 'humanos') {
         html += `
             <button class="btn-grande btn-vidro" onclick="telaSolicitarServicoImpressora('recarga')"><i>🧪</i><span>SOLICITAR RECARGA</span></button>
+            <button class="btn-grande btn-vidro" onclick="telaSolicitarServicoImpressora('manutencao')"><i>🛠️</i><span>SOLICITAR MANUTENÇÃO<br>IMPRESSORA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaSolicitarManutencaoPC('')"><i>💻</i><span>MANUTENÇÃO INFORMÁTICA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaGestaoProfessores()"><i>👩‍🎓</i><span>CADASTRO DE<br>PROFESSORES</span></button>
             <button class="btn-grande btn-vidro" onclick="telaAlterarSenha()"><i>🗝️</i><span>ALTERAR SENHA</span></button>
@@ -428,6 +429,7 @@ async function carregarDashboard() {
     // --- PERFIL: DTI ---
     else if (perfil === 'dti') {
         html += `
+            <button class="btn-grande btn-vidro" onclick="telaBensContratados()"><i>💻</i><span>BENS CONTRATADOS</span></button>
             <button class="btn-grande btn-vidro" onclick="telaListarChamadosPC_DTI()"><i>💻</i><span>FILA DE CHAMADOS<br>INFORMÁTICA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaDashboardComputadores()"><i>📈</i><span>ATENDIMENTOS REALIZADOS<br>INFORMÁTICA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaFilaAtendimentoImpressoras()"><i>🖨️</i><span>FILA DE CHAMADOS<br>IMPRESSORA</span></button>
@@ -473,7 +475,6 @@ async function carregarDashboard() {
             </button>
 
             <button class="btn-grande btn-vidro" onclick="carregarConsultaEstoque()"><i>🔎</i><span>CONSULTA ESTOQUE</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaBensContratados()"><i>💻</i><span>BENS CONTRATADOS</span></button>
             <button class="btn-grande btn-vidro" onclick="telaGestaoProfessores()"><i>👩‍🎓</i><span>PROFESSORES</span></button>
             <button class="btn-grande btn-vidro" onclick="abrirSubmenuVitrificado('RELATÓRIOS', getBotoesSubmenu('admin', 'RELATÓRIOS'))"><i>📊</i><span>RELATÓRIOS</span></button>
             <button class="btn-grande btn-vidro" onclick="telaAlterarSenha()"><i>🗝️</i><span>ALTERAR SENHA</span></button>
@@ -542,9 +543,6 @@ async function carregarDashboard() {
 
             <button class="btn-grande btn-vidro" onclick="telaCadastrosBase()">
                 <i>💻</i><span>CADASTROS BÁSICOS</span>
-            </button>
-            <button class="btn-grande btn-vidro" onclick="telaBensContratados()">
-                <i>📋</i><span>BENS CONTRATADOS</span>
             </button>
 
             <button class="btn-grande btn-vidro" onclick="abrirTelaEntrada()">
@@ -10516,7 +10514,7 @@ async function abrirChamadoFinal(impressoraId, tipoServico) {
     }
 
     container.innerHTML = `
-        <div class="painel-vidro" style="max-width: 500px; margin: 0 auto; text-align: left;">
+        <div class="painel-vidro" style="width:min(560px,94vw); max-height:88vh; overflow-y:auto; margin:0 auto; text-align:left; padding:24px;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid #e2e8f0; padding-bottom:15px; margin-bottom:20px;">
                 <button onclick="carregarDashboard()" class="btn-voltar-vidro">⬅️ VOLTAR</button>
             </div>
@@ -10538,6 +10536,7 @@ async function abrirChamadoFinal(impressoraId, tipoServico) {
                 <textarea id="obs-manutencao" class="input-vidro" style="width: 100%; height: 80px;" placeholder="Detalhe o defeito aqui..."></textarea>
             </div>
 
+            ${campoSelecaoEquipamento('imp')}
             <div style="margin-top: 30px; display: flex; gap: 10px;">
                 <button onclick="telaSolicitarServicoImpressora('manutencao')" class="btn-sair-vidro" style="background: #64748b;">CANCELAR</button>
                 <button onclick="validarEEnviarManutencao(${impressoraId})" class="btn-sair-vidro" style="background: #059669; flex: 1;">ENVIAR CHAMADO</button>
@@ -10553,24 +10552,34 @@ function verificarMotivoOutros(valor) {
 
 async function validarEEnviarManutencao(impressoraId) {
     const motivo = document.getElementById('motivo-manutencao').value;
-    const obs = document.getElementById('obs-manutencao').value;
+    const obs = document.getElementById('obs-manutencao')?.value || '';
+    const modalidade = document.getElementById('imp-modalidade')?.value;
+    const bemId = document.getElementById('imp-bem-contratado')?.value;
 
-    if (!motivo) {
-        notificar("Por favor, selecione o motivo da manutenção.");
-        return;
+    if (!motivo) return notificar("Por favor, selecione o motivo da manutenção.");
+    if (motivo === 'outros' && obs.trim().length < 5) return notificar("Para o motivo 'Outros', é obrigatório descrever o problema detalhadamente.");
+    if (!modalidade) return notificar('Selecione o equipamento envolvido.', 'erro');
+    if (modalidade === 'EQUIPAMENTO_CONTRATADO' && !bemId) return notificar('Selecione o equipamento contratado.', 'erro');
+
+    try {
+        const res = await fetch(`${API_URL}/impressoras/chamado-manutencao`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                impressora_id: impressoraId,
+                motivo: motivo === 'outros' ? 'Outros - Ver observações' : motivo,
+                observacoes: obs,
+                modalidade_equipamento: modalidade,
+                bem_contratado_id: modalidade === 'EQUIPAMENTO_CONTRATADO' ? Number(bemId) : null
+            })
+        });
+        const resultado = await res.json();
+        if (!res.ok) return notificar('⚠️ ' + (resultado.error || 'Falha ao registrar chamado.'));
+        exibirSucessoSolicitacao('SOLICITAÇÃO REGISTRADA!');
+        carregarDashboard();
+    } catch (err) {
+        notificar('Não foi possível enviar o chamado de manutenção.', 'erro');
     }
-
-    if (motivo === 'outros' && obs.trim().length < 5) {
-        notificar("Para o motivo 'Outros', é obrigatório descrever o problema detalhadamente.");
-        return;
-    }
-
-    enviarChamadoAoServidor({
-        impressora_id: impressoraId,
-        tipo: 'manutencao',
-        motivo: motivo === 'outros' ? 'Outros - Ver observações' : motivo,
-        observacoes: obs
-    });
 }
 
 async function enviarChamadoAoServidor(dados) {
@@ -15494,15 +15503,66 @@ window.confirmarEdicao = async (itemId) => {
     }
 };
 
-function telaSolicitarManutencaoPC() {
+async function carregarEquipamentosContratadosDoUsuario() {
+    const res = await fetch(`${API_URL}/computadores/bens-contratados/meus`, {
+        headers: { 'Authorization': `Bearer ${TOKEN}` }
+    });
+    const dados = await res.json();
+    if (!res.ok) throw new Error(dados.error || 'Não foi possível carregar os equipamentos.');
+    return dados;
+}
+
+function bcEscaparEquipamento(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function campoSelecaoEquipamento(prefixo) {
+    return `
+        <label style="color:white;font-size:.8rem;display:block;margin:0 0 5px;">EQUIPAMENTO ENVOLVIDO:</label>
+        <select id="${prefixo}-modalidade" class="input-vidro" required style="width:100%;margin-bottom:12px;" onchange="atualizarListaEquipamentoContratado('${prefixo}')">
+            <option value="">Selecione uma opção...</option>
+            <option value="TODOS_EQUIPAMENTOS">TODOS EQUIPAMENTOS DA ESCOLA</option>
+            <option value="EQUIPAMENTO_PROPRIO">EQUIPAMENTO QUE PERTENCE À ESCOLA</option>
+            <option value="EQUIPAMENTO_CONTRATADO">EQUIPAMENTO CONTRATADO</option>
+        </select>
+        <div id="${prefixo}-contratados" style="display:none;margin-bottom:16px;">
+            <label style="color:white;font-size:.8rem;display:block;margin-bottom:5px;">SELECIONE O EQUIPAMENTO CONTRATADO:</label>
+            <select id="${prefixo}-bem-contratado" class="input-vidro" style="width:100%;">
+                <option value="">Selecione um equipamento...</option>
+            </select>
+        </div>`;
+}
+
+async function atualizarListaEquipamentoContratado(prefixo) {
+    const modalidade = document.getElementById(`${prefixo}-modalidade`)?.value;
+    const area = document.getElementById(`${prefixo}-contratados`);
+    if (!area) return;
+    area.style.display = modalidade === 'EQUIPAMENTO_CONTRATADO' ? 'block' : 'none';
+    if (modalidade !== 'EQUIPAMENTO_CONTRATADO') return;
+    const select = document.getElementById(`${prefixo}-bem-contratado`);
+    if (select.dataset.carregado === '1') return;
+    select.innerHTML = '<option value="">Carregando equipamentos...</option>';
+    try {
+        const bens = await carregarEquipamentosContratadosDoUsuario();
+        select.innerHTML = '<option value="">Selecione um equipamento...</option>' + bens.map(b =>
+            `<option value="${b.id}">Código: ${bcEscaparEquipamento(b.codigo)} | Tipo: ${bcEscaparEquipamento(b.produto)} | Setor: ${bcEscaparEquipamento(b.setor)}</option>`
+        ).join('');
+        if (!bens.length) select.innerHTML = '<option value="">Nenhum equipamento contratado ativo neste local</option>';
+        select.dataset.carregado = '1';
+    } catch (err) {
+        select.innerHTML = '<option value="">Falha ao carregar equipamentos</option>';
+        notificar(err.message, 'erro');
+    }
+}
+
+async function telaSolicitarManutencaoPC() {
     const modal = document.createElement('div');
     modal.className = 'alerta-vidro-overlay';
     modal.innerHTML = `
-        <div class="painel-vidro" style="width: 450px; padding: 30px; border: 1px solid rgba(255,255,255,0.2);">
-            <h2 style="color:white; margin:0 0 20px 0;">🖥️ Solicitar Manutenção PC</h2>
-            
-            <label style="color:white; font-size:0.8rem; display:block; margin-bottom:5px;">TIPO DE DEFEITO:</label>
-            <select id="pc-tipo-defeito" class="input-vidro" style="margin-bottom:20px;">
+        <div class="painel-vidro" style="width:min(560px,94vw);max-height:90vh;overflow-y:auto;padding:30px;border:1px solid rgba(255,255,255,0.2);">
+            <h2 style="color:white;margin:0 0 20px 0;">🖥️ Solicitar Manutenção PC</h2>
+            <label style="color:white;font-size:.8rem;display:block;margin-bottom:5px;">TIPO DE DEFEITO:</label>
+            <select id="pc-tipo-defeito" class="input-vidro" style="width:100%;margin-bottom:16px;">
                 <option value="Computador não liga">Computador não liga</option>
                 <option value="Lentidão extrema / Travamento">Lentidão extrema / Travamento</option>
                 <option value="Problemas de Internet / Rede">Problemas de Internet / Rede</option>
@@ -15510,23 +15570,27 @@ function telaSolicitarManutencaoPC() {
                 <option value="Periféricos (Teclado/Mouse/Monitor)">Periféricos (Teclado/Mouse/Monitor)</option>
                 <option value="Outros">Outros (Descrever abaixo)</option>
             </select>
-
-            <label style="color:white; font-size:0.8rem; display:block; margin-bottom:5px;">DETALHES DO PROBLEMA (OPCIONAL):</label>
-            <textarea id="pc-motivo" class="input-vidro" placeholder="Descreva o que está ocorrendo..." style="height:100px; margin-bottom:20px;"></textarea>
-
-            <div style="display:flex; gap:10px;">
+            ${campoSelecaoEquipamento('pc')}
+            <label style="color:white;font-size:.8rem;display:block;margin-bottom:5px;">DETALHES DO PROBLEMA (OPCIONAL):</label>
+            <textarea id="pc-motivo" class="input-vidro" placeholder="Descreva o que está ocorrendo..." style="width:100%;height:100px;margin-bottom:18px;"></textarea>
+            <div style="display:flex;gap:10px;">
                 <button onclick="this.closest('.alerta-vidro-overlay').remove()" class="btn-sair-vidro" style="flex:1;">CANCELAR</button>
-                <button onclick="enviarSolicitacaoManutencaoPC()" style="flex:1; background:#3b82f6; color:white; border:none; border-radius:10px; font-weight:bold; cursor:pointer;">ABRIR CHAMADO</button>
+                <button onclick="enviarSolicitacaoManutencaoPC()" style="flex:1;background:#3b82f6;color:white;border:none;border-radius:10px;font-weight:bold;cursor:pointer;">ABRIR CHAMADO</button>
             </div>
-        </div>
-    `;
+        </div>`;
     document.body.appendChild(modal);
 }
 
 async function enviarSolicitacaoManutencaoPC() {
+    const modalidade = document.getElementById('pc-modalidade')?.value;
+    const bemId = document.getElementById('pc-bem-contratado')?.value;
+    if (!modalidade) return notificar('Selecione o equipamento envolvido.', 'erro');
+    if (modalidade === 'EQUIPAMENTO_CONTRATADO' && !bemId) return notificar('Selecione o equipamento contratado.', 'erro');
     const dados = {
         tipo_defeito: document.getElementById('pc-tipo-defeito').value,
-        motivo: document.getElementById('pc-motivo').value
+        motivo: document.getElementById('pc-motivo').value,
+        modalidade_equipamento: modalidade,
+        bem_contratado_id: modalidade === 'EQUIPAMENTO_CONTRATADO' ? Number(bemId) : null
     };
 
     const res = await fetch(`${API_URL}/computadores/chamados/abrir`, {
@@ -15577,6 +15641,8 @@ async function telaListarChamadosPC_DTI() {
                             
                             <div style="background:rgba(255,255,255,0.05); padding:10px; border-radius:8px; margin-bottom:15px;">
                                 <strong>${c.tipo_defeito}</strong>
+                                ${c.modalidade_equipamento ? `<p style="font-size:0.85rem;margin:8px 0 0 0;color:#bfdbfe;"><b>Equipamento:</b> ${{TODOS_EQUIPAMENTOS:'Todos os equipamentos da escola',EQUIPAMENTO_PROPRIO:'Equipamento que pertence à escola',EQUIPAMENTO_CONTRATADO:'Equipamento contratado'}[c.modalidade_equipamento] || c.modalidade_equipamento}</p>` : ''}
+                                ${c.equipamento_codigo ? `<p style="font-size:0.85rem;margin:4px 0 0 0;color:#e2e8f0;"><b>Código:</b> ${c.equipamento_codigo} | <b>Tipo:</b> ${c.equipamento_tipo || '-'} | <b>Setor:</b> ${c.equipamento_setor || '-'}</p>` : ''}
                                 <p style="font-size:0.9rem; margin:5px 0 0 0; opacity:0.8;">${c.motivo || 'Sem observações adicionais.'}</p>
                             </div>
 
@@ -24562,8 +24628,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 // ============================================================================
-// MÓDULO INDEPENDENTE - CRUD DE BENS CONTRATADOS
-// Rotas exclusivas: /api/contratados. Não utiliza nem altera patrimonios/produtos.
+// MÓDULO INDEPENDENTE - BENS CONTRATADOS (acesso exclusivo DTI)
 // ============================================================================
 let bensContratadosOpcoes = { locais: [], setores: [] };
 let bemContratadoEmEdicao = null;
@@ -24580,36 +24645,49 @@ async function telaBensContratados() {
     try {
         const [opcoesRes, listaRes] = await Promise.all([
             fetch(`${API_URL}/api/contratados/opcoes`, { headers: { Authorization: `Bearer ${TOKEN}` } }),
-            fetch(`${API_URL}/api/contratados`, { headers: { Authorization: `Bearer ${TOKEN}` } })
+            fetch(`${API_URL}/api/contratados?status=todos`, { headers: { Authorization: `Bearer ${TOKEN}` } })
         ]);
-        if (!opcoesRes.ok || !listaRes.ok) throw new Error('Não foi possível acessar o módulo de bens contratados.');
+        if (!opcoesRes.ok || !listaRes.ok) throw new Error('Acesso permitido somente ao perfil DTI.');
         bensContratadosOpcoes = await opcoesRes.json();
         const bens = await listaRes.json();
         app.innerHTML = `
-            <div style="max-width:1200px;margin:25px auto;padding:20px;background:#fff;border-radius:12px;color:#1f2937;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-                    <h2 style="margin:0;color:#123b67;">BENS CONTRATADOS</h2>
-                    <div>
-                        <button class="btn-voltar-vidro" onclick="carregarDashboard()">VOLTAR</button>
-                        <button class="btn-vidro" onclick="abrirFormularioBemContratado()">NOVO BEM</button>
+            <section style="width:calc(100% - 24px);max-width:none;margin:12px auto;padding:20px;background:#fff;border-radius:12px;color:#1f2937;box-sizing:border-box;">
+                <div style="position:sticky;top:0;z-index:20;background:#fff;padding:4px 0 12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                        <h2 style="margin:0;color:#123b67;">BENS CONTRATADOS</h2>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button onclick="carregarDashboard()" style="background:#334155;color:#fff;border:1px solid #1e293b;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;">VOLTAR</button>
+                            <button onclick="abrirFormularioBemContratado()" style="background:#1d4ed8;color:#fff;border:1px solid #1e40af;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;">NOVO BEM</button>
+                        </div>
+                    </div>
+                    <p style="color:#64748b;margin:8px 0 14px;">Cadastro independente dos bens patrimoniados.</p>
+                    <div style="display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(140px,1fr) minmax(180px,1.2fr) minmax(130px,.8fr) auto;gap:9px;align-items:center;">
+                        <input id="bcBusca" placeholder="BUSCAR CÓDIGO" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:7px;color:#0f172a;background:#fff;">
+                        <select id="bcFiltroProduto" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;color:#0f172a;background:#fff;">
+                            <option value="">Todos os produtos</option><option value="CPU">CPU</option><option value="MONITOR">MONITOR</option>
+                        </select>
+                        <select id="bcFiltroLocal" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;color:#0f172a;background:#fff;">
+                            <option value="">Todos os locais</option>
+                            ${bensContratadosOpcoes.locais.map(x=>`<option value="${x.id}">${bcEscapar(x.nome)}</option>`).join('')}
+                        </select>
+                        <select id="bcFiltroStatus" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;color:#0f172a;background:#fff;">
+                            <option value="todos">Ativos e inativos</option><option value="ativos">Somente ativos</option><option value="inativos">Somente inativos</option>
+                        </select>
+                        <button onclick="filtrarBensContratados()" style="background:#0f766e;color:#fff;border:1px solid #115e59;border-radius:8px;padding:12px 18px;font-weight:700;cursor:pointer;">FILTRAR</button>
                     </div>
                 </div>
-                <p style="color:#64748b;">Cadastro independente dos bens patrimoniados.</p>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:15px 0;">
-                    <input id="bcBusca" placeholder="Buscar código..." style="padding:10px;border:1px solid #cbd5e1;border-radius:7px;">
-                    <select id="bcFiltroProduto" style="padding:10px;border:1px solid #cbd5e1;border-radius:7px;">
-                        <option value="">Todos os produtos</option><option value="CPU">CPU</option><option value="MONITOR">MONITOR</option>
-                    </select>
-                    <select id="bcFiltroLocal" style="padding:10px;border:1px solid #cbd5e1;border-radius:7px;">
-                        <option value="">Todos os locais</option>
-                        ${bensContratadosOpcoes.locais.map(x=>`<option value="${x.id}">${bcEscapar(x.nome)}</option>`).join('')}
-                    </select>
-                    <button class="btn-vidro" onclick="filtrarBensContratados()">FILTRAR</button>
-                </div>
                 <div id="bcFormulario"></div>
-                <div id="bcTabela" style="overflow-x:auto;">${bcRenderTabela(bens)}</div>
+                <div id="bcTabela" style="margin-top:8px;">${bcRenderTabela(bens)}</div>
                 <div id="bcMensagem" role="status" style="margin-top:12px;"></div>
-            </div>`;
+            </section>
+            <style>
+              @media(max-width:850px){#bcTabela .bc-scroll{overflow-x:auto!important}#bcTabela table{min-width:680px!important}}
+              #bcTabela .bc-scroll{max-height:calc(100vh - 330px);overflow-y:auto;overflow-x:hidden;border:1px solid #dbe3ec;border-radius:8px}
+              #bcTabela thead th{position:sticky;top:0;z-index:5;background:#eaf1f8;color:#0f172a}
+              #bcTabela th,#bcTabela td{padding:11px 10px;text-align:left;overflow-wrap:anywhere}
+              #bcTabela tbody tr:nth-child(even){background:#f8fafc}
+              #bcTabela tbody tr:hover{background:#eff6ff}
+            </style>`;
         window.bcDados = bens;
     } catch (e) {
         app.innerHTML = `<div style="padding:25px;background:#fff;border-radius:10px;color:#b91c1c;">${bcEscapar(e.message)}<br><button onclick="carregarDashboard()">VOLTAR</button></div>`;
@@ -24617,29 +24695,34 @@ async function telaBensContratados() {
 }
 
 function bcRenderTabela(lista) {
-    if (!lista.length) return '<p style="padding:18px;text-align:center;">Nenhum bem contratado encontrado.</p>';
-    return `<table style="width:100%;border-collapse:collapse;min-width:720px;">
-        <thead><tr style="background:#eaf1f8;text-align:left;">
-            <th style="padding:10px;">Código</th><th>Produto</th><th>Local</th><th>Setor</th><th>Ações</th>
-        </tr></thead><tbody>${lista.map(b=>`
-            <tr style="border-bottom:1px solid #e5e7eb;">
-                <td style="padding:10px;">${bcEscapar(b.codigo)}</td><td>${bcEscapar(b.produto)}</td>
+    if (!lista.length) return '<p style="padding:18px;text-align:center;color:#475569;">Nenhum bem contratado encontrado.</p>';
+    return `<div class="bc-scroll"><table style="width:100%;table-layout:fixed;border-collapse:collapse;">
+        <colgroup><col style="width:13%"><col style="width:13%"><col style="width:29%"><col style="width:23%"><col style="width:22%"></colgroup>
+        <thead><tr><th>Código</th><th>Produto</th><th>Local</th><th>Setor</th><th>Ações / Situação</th></tr></thead>
+        <tbody>${lista.map(b=>`
+            <tr style="border-bottom:1px solid #e5e7eb;${b.ativo ? '' : 'color:#64748b;background:#f1f5f9;'}">
+                <td>${bcEscapar(b.codigo)}</td><td>${bcEscapar(b.produto)}</td>
                 <td>${bcEscapar(b.local_nome)}</td><td>${bcEscapar(b.setor_nome)}</td>
-                <td style="white-space:nowrap;">
-                    <button onclick="editarBemContratado(${b.id})">Editar</button>
-                    <button onclick="excluirBemContratado(${b.id})" style="color:#b91c1c;">Excluir</button>
+                <td>
+                    <span style="display:inline-block;font-size:11px;font-weight:800;padding:3px 7px;border-radius:5px;margin-bottom:5px;background:${b.ativo?'#dcfce7':'#fee2e2'};color:${b.ativo?'#166534':'#991b1b'};">${b.ativo?'ATIVO':'INATIVO'}</span><br>
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                      <button onclick="editarBemContratado(${b.id})" style="background:#1d4ed8;color:#fff;border:1px solid #1e40af;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;">Editar</button>
+                      <button onclick="alterarStatusBemContratado(${b.id},${!b.ativo})" style="background:${b.ativo?'#b45309':'#15803d'};color:#fff;border:1px solid ${b.ativo?'#92400e':'#166534'};border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;">${b.ativo?'Inativar':'Reativar'}</button>
+                    </div>
                 </td>
-            </tr>`).join('')}</tbody></table>`;
+            </tr>`).join('')}</tbody></table></div>`;
 }
 
 async function filtrarBensContratados() {
     const busca = document.getElementById('bcBusca')?.value || '';
     const produto = document.getElementById('bcFiltroProduto')?.value || '';
     const local_id = document.getElementById('bcFiltroLocal')?.value || '';
-    const qs = new URLSearchParams({ busca, produto, local_id });
+    const status = document.getElementById('bcFiltroStatus')?.value || 'todos';
+    const qs = new URLSearchParams({ busca, produto, local_id, status });
     const res = await fetch(`${API_URL}/api/contratados?${qs}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
     const dados = await res.json();
     if (!res.ok) return bcMensagem(dados.error || 'Falha ao filtrar.', true);
+    window.bcDados = dados;
     document.getElementById('bcTabela').innerHTML = bcRenderTabela(dados);
 }
 
@@ -24647,25 +24730,25 @@ function abrirFormularioBemContratado(bem = null) {
     bemContratadoEmEdicao = bem ? bem.id : null;
     const setores = bensContratadosOpcoes.setores.filter(s => !bem || Number(s.local_id) === Number(bem.local_id));
     document.getElementById('bcFormulario').innerHTML = `
-        <form onsubmit="salvarBemContratado(event)" style="padding:15px;margin:15px 0;background:#f1f5f9;border-radius:9px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
-            <input id="bcCodigo" required maxlength="100" placeholder="Código" value="${bcEscapar(bem?.codigo || '')}" style="padding:10px;">
-            <select id="bcProduto" required style="padding:10px;">
-                <option value="CPU" ${bem?.produto==='CPU'?'selected':''}>CPU</option>
-                <option value="MONITOR" ${bem?.produto==='MONITOR'?'selected':''}>MONITOR</option>
+        <form onsubmit="salvarBemContratado(event)" style="padding:16px;margin:15px 0;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
+            <input id="bcCodigo" required maxlength="100" placeholder="Código" value="${bcEscapar(bem?.codigo || '')}" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #94a3b8;border-radius:6px;">
+            <select id="bcProduto" required style="width:100%;padding:11px;border:1px solid #94a3b8;border-radius:6px;">
+                <option value="CPU" ${bem?.produto==='CPU'?'selected':''}>CPU</option><option value="MONITOR" ${bem?.produto==='MONITOR'?'selected':''}>MONITOR</option>
             </select>
-            <select id="bcLocal" required onchange="bcAtualizarSetores()" style="padding:10px;">
+            <select id="bcLocal" required onchange="bcAtualizarSetores()" style="width:100%;padding:11px;border:1px solid #94a3b8;border-radius:6px;">
                 <option value="">Selecione o local</option>
                 ${bensContratadosOpcoes.locais.map(l=>`<option value="${l.id}" ${Number(bem?.local_id)===Number(l.id)?'selected':''}>${bcEscapar(l.nome)}</option>`).join('')}
             </select>
-            <select id="bcSetor" required style="padding:10px;">
+            <select id="bcSetor" required style="width:100%;padding:11px;border:1px solid #94a3b8;border-radius:6px;">
                 <option value="">Selecione o setor</option>
                 ${setores.map(s=>`<option value="${s.id}" ${Number(bem?.setor_id)===Number(s.id)?'selected':''}>${bcEscapar(s.nome)}</option>`).join('')}
             </select>
             <div style="display:flex;gap:8px;grid-column:1/-1;">
-                <button type="submit" class="btn-vidro">SALVAR</button>
-                <button type="button" onclick="document.getElementById('bcFormulario').innerHTML=''" class="btn-voltar-vidro">CANCELAR</button>
+                <button type="submit" style="background:#15803d;color:white;border:1px solid #166534;border-radius:7px;padding:11px 20px;font-weight:800;cursor:pointer;">SALVAR</button>
+                <button type="button" onclick="document.getElementById('bcFormulario').innerHTML=''" style="background:#475569;color:white;border:1px solid #334155;border-radius:7px;padding:11px 20px;font-weight:800;cursor:pointer;">CANCELAR</button>
             </div>
-        </form>`;
+        </form>
+        <style>@media(max-width:850px){#bcFormulario form{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@media(max-width:520px){#bcFormulario form{grid-template-columns:1fr!important}}</style>`;
 }
 
 function bcAtualizarSetores() {
@@ -24684,9 +24767,7 @@ async function salvarBemContratado(event) {
         local_id: Number(document.getElementById('bcLocal').value),
         setor_id: Number(document.getElementById('bcSetor').value)
     };
-    const url = bemContratadoEmEdicao
-        ? `${API_URL}/api/contratados/${bemContratadoEmEdicao}`
-        : `${API_URL}/api/contratados`;
+    const url = bemContratadoEmEdicao ? `${API_URL}/api/contratados/${bemContratadoEmEdicao}` : `${API_URL}/api/contratados`;
     const res = await fetch(url, {
         method: bemContratadoEmEdicao ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
@@ -24703,14 +24784,17 @@ function editarBemContratado(id) {
     if (bem) abrirFormularioBemContratado(bem);
 }
 
-async function excluirBemContratado(id) {
-    if (!confirm('Confirma a exclusão deste bem contratado?')) return;
-    const res = await fetch(`${API_URL}/api/contratados/${id}`, {
-        method: 'DELETE', headers: { Authorization: `Bearer ${TOKEN}` }
+async function alterarStatusBemContratado(id, ativo) {
+    const acao = ativo ? 'reativar' : 'inativar';
+    if (!confirm(`Confirma ${acao} este bem contratado? O registro permanecerá no banco de dados.`)) return;
+    const res = await fetch(`${API_URL}/api/contratados/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({ ativo })
     });
     const data = await res.json();
-    if (!res.ok) return bcMensagem(data.error || 'Não foi possível excluir.', true);
-    await telaBensContratados();
+    if (!res.ok) return bcMensagem(data.error || `Não foi possível ${acao}.`, true);
+    await filtrarBensContratados();
 }
 
 function bcMensagem(msg, erro = false) {

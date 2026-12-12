@@ -24647,84 +24647,160 @@ async function telaBensContratados() {
             fetch(`${API_URL}/api/contratados/opcoes`, { headers: { Authorization: `Bearer ${TOKEN}` } }),
             fetch(`${API_URL}/api/contratados?status=todos`, { headers: { Authorization: `Bearer ${TOKEN}` } })
         ]);
-        if (!opcoesRes.ok || !listaRes.ok) throw new Error('Acesso permitido somente ao perfil DTI.');
-        bensContratadosOpcoes = await opcoesRes.json();
-        const bens = await listaRes.json();
+        const opcoes = await opcoesRes.json().catch(() => ({}));
+        const lista = await listaRes.json().catch(() => ({}));
+        if (!opcoesRes.ok || !listaRes.ok) {
+            const detalhe = (!listaRes.ok && (lista.error || lista.message)) || (!opcoesRes.ok && (opcoes.error || opcoes.message));
+            throw new Error(detalhe || 'Não foi possível acessar Bens Contratados. Verifique se o perfil da conta está cadastrado como DTI.');
+        }
+        bensContratadosOpcoes = opcoes;
+        window.bcDados = Array.isArray(lista) ? lista : [];
         app.innerHTML = `
-            <section style="width:calc(100% - 24px);max-width:none;margin:12px auto;padding:20px;background:#fff;border-radius:12px;color:#1f2937;box-sizing:border-box;">
-                <div style="position:sticky;top:0;z-index:20;background:#fff;padding:4px 0 12px;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-                        <h2 style="margin:0;color:#123b67;">BENS CONTRATADOS</h2>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <button onclick="carregarDashboard()" style="background:#334155;color:#fff;border:1px solid #1e293b;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;">VOLTAR</button>
-                            <button onclick="abrirFormularioBemContratado()" style="background:#1d4ed8;color:#fff;border:1px solid #1e40af;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;">NOVO BEM</button>
-                        </div>
-                    </div>
-                    <p style="color:#64748b;margin:8px 0 14px;">Cadastro independente dos bens patrimoniados.</p>
-                    <div style="display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(140px,1fr) minmax(180px,1.2fr) minmax(130px,.8fr) auto;gap:9px;align-items:center;">
-                        <input id="bcBusca" placeholder="BUSCAR CÓDIGO" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:7px;color:#0f172a;background:#fff;">
-                        <select id="bcFiltroProduto" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;color:#0f172a;background:#fff;">
-                            <option value="">Todos os produtos</option><option value="CPU">CPU</option><option value="MONITOR">MONITOR</option>
-                        </select>
-                        <select id="bcFiltroLocal" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;color:#0f172a;background:#fff;">
-                            <option value="">Todos os locais</option>
-                            ${bensContratadosOpcoes.locais.map(x=>`<option value="${x.id}">${bcEscapar(x.nome)}</option>`).join('')}
-                        </select>
-                        <select id="bcFiltroStatus" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;color:#0f172a;background:#fff;">
-                            <option value="todos">Ativos e inativos</option><option value="ativos">Somente ativos</option><option value="inativos">Somente inativos</option>
-                        </select>
-                        <button onclick="filtrarBensContratados()" style="background:#0f766e;color:#fff;border:1px solid #115e59;border-radius:8px;padding:12px 18px;font-weight:700;cursor:pointer;">FILTRAR</button>
-                    </div>
-                </div>
-                <div id="bcFormulario"></div>
-                <div id="bcTabela" style="margin-top:8px;">${bcRenderTabela(bens)}</div>
-                <div id="bcMensagem" role="status" style="margin-top:12px;"></div>
-            </section>
-            <style>
-              @media(max-width:850px){#bcTabela .bc-scroll{overflow-x:auto!important}#bcTabela table{min-width:680px!important}}
-              #bcTabela .bc-scroll{max-height:calc(100vh - 330px);overflow-y:auto;overflow-x:hidden;border:1px solid #dbe3ec;border-radius:8px}
-              #bcTabela thead th{position:sticky;top:0;z-index:5;background:#eaf1f8;color:#0f172a}
-              #bcTabela th,#bcTabela td{padding:11px 10px;text-align:left;overflow-wrap:anywhere}
-              #bcTabela tbody tr:nth-child(even){background:#f8fafc}
-              #bcTabela tbody tr:hover{background:#eff6ff}
-            </style>`;
-        window.bcDados = bens;
+          <section id="bcPainel" class="bc-glass">
+            <header class="bc-topo">
+              <div><div class="bc-kicker">GESTÃO DE EQUIPAMENTOS</div><h2>💻 BENS CONTRATADOS</h2><p>Consulta, filtros e gerenciamento dos equipamentos contratados.</p></div>
+              <div class="bc-acoes-topo">
+                <button class="bc-btn bc-neutro" onclick="carregarDashboard()">↩ VOLTAR</button>
+                <button class="bc-btn bc-azul" onclick="abrirFormularioBemContratado()">＋ NOVO BEM</button>
+                <button class="bc-btn bc-export" onclick="bcExportarExcel()">▦ EXCEL</button>
+                <button class="bc-btn bc-export" onclick="bcImprimirPDF()">▤ PDF / IMPRIMIR</button>
+              </div>
+            </header>
+            <div class="bc-filtros">
+              <label>LOCAL<select id="bcFiltroLocal" onchange="filtrarBensContratados()"><option value="">Todos os locais</option>
+                ${(opcoes.locais||[]).map(x=>`<option value="${x.id}">${bcEscapar(x.nome)}</option>`).join('')}
+              </select></label>
+              <label>TIPO DE EQUIPAMENTO<select id="bcFiltroTipo" onchange="filtrarBensContratados()">
+                <option value="">Todos os tipos</option><option>Tipo 1</option><option>Tipo 2</option><option>Tipo 3</option>
+              </select></label>
+              <label>EQUIPAMENTO<select id="bcFiltroProduto" onchange="filtrarBensContratados()">
+                <option value="">CPU e MONITOR</option><option value="CPU">CPU</option><option value="MONITOR">MONITOR</option>
+              </select></label>
+              <label>SITUAÇÃO<select id="bcFiltroStatus" onchange="filtrarBensContratados()">
+                <option value="todos">Ativos e inativos</option><option value="ativos">Somente ativos</option><option value="inativos">Somente inativos</option>
+              </select></label>
+              <label class="bc-busca">BUSCAR CÓDIGO<input id="bcBusca" placeholder="Digite o código..." oninput="filtrarBensContratados()"></label>
+              <button class="bc-btn bc-neutro bc-limpar" onclick="bcLimparFiltros()">LIMPAR FILTROS</button>
+            </div>
+            <div class="bc-resumo" id="bcResumo"></div>
+            <div id="bcFormulario"></div>
+            <div id="bcTabela">${bcRenderTabela(window.bcDados)}</div>
+            <div id="bcMensagem" role="status"></div>
+          </section>
+          <style>
+            #bcPainel{width:calc(100% - 24px);max-width:1600px;margin:12px auto;padding:clamp(14px,2vw,26px);box-sizing:border-box;color:#f8fbff;border:1px solid rgba(255,255,255,.28);border-radius:20px;background:linear-gradient(135deg,rgba(17,91,157,.76),rgba(12,48,91,.72));box-shadow:0 18px 48px rgba(0,20,55,.25);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+            #bcPainel .bc-topo{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+            #bcPainel h2{margin:3px 0;font-size:clamp(20px,2vw,28px);color:#fff}
+            #bcPainel p{margin:5px 0;color:rgba(255,255,255,.78)}
+            #bcPainel .bc-kicker{font-size:11px;letter-spacing:2px;color:#b9dcff;font-weight:800}
+            #bcPainel .bc-acoes-topo{display:flex;gap:8px;flex-wrap:wrap}
+            #bcPainel .bc-btn{min-height:42px;padding:10px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.35);font-weight:800;font-size:12px;letter-spacing:.3px;cursor:pointer;box-shadow:0 5px 14px rgba(0,0,0,.12);transition:.18s}
+            #bcPainel .bc-btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+            #bcPainel .bc-neutro{background:rgba(225,241,255,.2);color:#fff}
+            #bcPainel .bc-azul{background:rgba(32,129,225,.8);color:white}
+            #bcPainel .bc-export{background:rgba(255,255,255,.17);color:white}
+            #bcPainel .bc-filtros{display:grid;grid-template-columns:1.35fr 1fr .8fr 1fr 1.2fr auto;gap:10px;align-items:end;padding:15px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(226,241,255,.13)}
+            #bcPainel .bc-filtros label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:10px;font-weight:900;letter-spacing:.8px;color:#d8ecff}
+            #bcPainel .bc-filtros select,#bcPainel .bc-filtros input{width:100%;height:42px;box-sizing:border-box;padding:0 10px;border:1px solid rgba(255,255,255,.34);border-radius:8px;background:rgba(255,255,255,.88);color:#102d4b;font-weight:650;outline:none}
+            #bcPainel .bc-limpar{height:42px;white-space:nowrap}
+            #bcPainel .bc-resumo{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+            #bcPainel .bc-indicador{min-width:125px;padding:12px 18px;border:1px solid rgba(255,255,255,.3);border-radius:11px;background:rgba(255,255,255,.16);text-align:center}
+            #bcPainel .bc-indicador strong{display:block;font-size:23px;color:#fff}
+            #bcPainel .bc-indicador span{font-size:10px;letter-spacing:.7px;color:#d7ebff;font-weight:800}
+            #bcPainel .bc-scroll{max-height:calc(100vh - 340px);overflow:auto;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(255,255,255,.92)}
+            #bcPainel table{width:100%;table-layout:fixed;border-collapse:collapse;color:#15324e}
+            #bcPainel thead th{position:sticky;top:0;z-index:2;background:rgba(211,231,250,.98);color:#15395d}
+            #bcPainel th,#bcPainel td{padding:11px 10px;text-align:left;overflow-wrap:anywhere;border-bottom:1px solid rgba(20,67,111,.12)}
+            #bcPainel tbody tr:nth-child(even){background:rgba(222,237,250,.55)}
+            #bcPainel tbody tr:hover{background:#d9ecff}
+            #bcPainel .bc-mini{width:34px;height:32px;padding:4px;border:1px solid rgba(12,58,102,.2);border-radius:7px;background:#e6f1fc;color:#17446e;font-weight:800;cursor:pointer}
+            #bcPainel #bcMensagem{margin-top:10px;color:#fff;font-weight:700}
+            @media(max-width:1050px){#bcPainel .bc-filtros{grid-template-columns:repeat(3,minmax(0,1fr))}}
+            @media(max-width:650px){#bcPainel .bc-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}#bcPainel .bc-busca{grid-column:1/-1}#bcPainel .bc-limpar{grid-column:1/-1}#bcPainel .bc-acoes-topo{width:100%}#bcPainel .bc-btn{flex:1}}
+            @media(max-width:480px){#bcPainel .bc-filtros{grid-template-columns:1fr}#bcPainel .bc-busca,#bcPainel .bc-limpar{grid-column:auto}}
+            @media print{
+              @page{size:A4 portrait;margin:10mm}
+              body{background:#fff!important}
+              body *{visibility:hidden!important}
+              #bcPainel,#bcPainel *{visibility:visible!important}
+              #bcPainel{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+              #bcPainel .bc-topo p,#bcPainel .bc-kicker,#bcPainel .bc-acoes-topo,#bcPainel .bc-filtros,#bcPainel #bcFormulario,#bcPainel #bcMensagem,#bcPainel .bc-mini{display:none!important}
+              #bcPainel h2,#bcPainel th,#bcPainel td,#bcPainel .bc-indicador span,#bcPainel .bc-indicador strong{color:#111!important}
+              #bcPainel .bc-resumo{margin:5px 0}#bcPainel .bc-indicador{background:#fff!important;border:1px solid #aaa!important}
+              #bcPainel .bc-scroll{max-height:none!important;overflow:visible!important;border:0!important}
+              #bcPainel thead th{position:static!important;background:#e8e8e8!important}
+              #bcPainel th,#bcPainel td{padding:5px!important;font-size:9pt!important}
+              #bcPainel table{table-layout:auto!important}
+            }
+          </style>`;
+        bcAtualizarResumo(window.bcDados);
     } catch (e) {
-        app.innerHTML = `<div style="padding:25px;background:#fff;border-radius:10px;color:#b91c1c;">${bcEscapar(e.message)}<br><button onclick="carregarDashboard()">VOLTAR</button></div>`;
+        app.innerHTML = `<div style="padding:25px;background:rgba(15,40,70,.9);border-radius:10px;color:#fff;">${bcEscapar(e.message)}<br><button onclick="carregarDashboard()">VOLTAR</button></div>`;
     }
 }
 
+function bcAtualizarResumo(lista) {
+    const el = document.getElementById('bcResumo');
+    if (!el) return;
+    const total = lista.length, ativos = lista.filter(x=>x.ativo).length, inativos = total-ativos;
+    el.innerHTML = `<div class="bc-indicador"><strong>${total}</strong><span>RESULTADOS</span></div><div class="bc-indicador"><strong>${ativos}</strong><span>ATIVOS</span></div><div class="bc-indicador"><strong>${inativos}</strong><span>INATIVOS</span></div>`;
+}
+
 function bcRenderTabela(lista) {
-    if (!lista.length) return '<p style="padding:18px;text-align:center;color:#475569;">Nenhum bem contratado encontrado.</p>';
-    return `<div class="bc-scroll"><table style="width:100%;table-layout:fixed;border-collapse:collapse;">
-        <colgroup><col style="width:13%"><col style="width:13%"><col style="width:29%"><col style="width:23%"><col style="width:22%"></colgroup>
-        <thead><tr><th>Código</th><th>Produto</th><th>Local</th><th>Setor</th><th>Ações / Situação</th></tr></thead>
-        <tbody>${lista.map(b=>`
-            <tr style="border-bottom:1px solid #e5e7eb;${b.ativo ? '' : 'color:#64748b;background:#f1f5f9;'}">
-                <td>${bcEscapar(b.codigo)}</td><td>${bcEscapar(b.produto)}</td>
-                <td>${bcEscapar(b.local_nome)}</td><td>${bcEscapar(b.setor_nome)}</td>
-                <td>
-                    <span style="display:inline-block;font-size:11px;font-weight:800;padding:3px 7px;border-radius:5px;margin-bottom:5px;background:${b.ativo?'#dcfce7':'#fee2e2'};color:${b.ativo?'#166534':'#991b1b'};">${b.ativo?'ATIVO':'INATIVO'}</span><br>
-                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                      <button onclick="editarBemContratado(${b.id})" style="background:#1d4ed8;color:#fff;border:1px solid #1e40af;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;">Editar</button>
-                      <button onclick="alterarStatusBemContratado(${b.id},${!b.ativo})" style="background:${b.ativo?'#b45309':'#15803d'};color:#fff;border:1px solid ${b.ativo?'#92400e':'#166534'};border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;">${b.ativo?'Inativar':'Reativar'}</button>
-                    </div>
-                </td>
-            </tr>`).join('')}</tbody></table></div>`;
+    if (!lista.length) return '<div class="bc-scroll" style="padding:24px;text-align:center;color:#234765;">Nenhum bem contratado encontrado para os filtros selecionados.</div>';
+    return `<div class="bc-scroll"><table><colgroup><col style="width:13%"><col style="width:13%"><col style="width:15%"><col style="width:25%"><col style="width:18%"><col style="width:16%"></colgroup>
+      <thead><tr><th>CÓDIGO</th><th>TIPO</th><th>EQUIPAMENTO</th><th>LOCAL</th><th>SETOR</th><th>AÇÕES / SITUAÇÃO</th></tr></thead>
+      <tbody>${lista.map(b=>`<tr>
+        <td>${bcEscapar(b.codigo)}</td><td>${bcEscapar(b.tipo_equipamento || '—')}</td><td>${bcEscapar(b.produto)}</td>
+        <td>${bcEscapar(b.local_nome)}</td><td>${bcEscapar(b.setor_nome)}</td>
+        <td><span style="display:inline-block;font-size:10px;font-weight:900;padding:3px 7px;border-radius:5px;margin-bottom:5px;background:${b.ativo?'#dcfce7':'#fee2e2'};color:${b.ativo?'#166534':'#991b1b'}">${b.ativo?'ATIVO':'INATIVO'}</span><br>
+          <button class="bc-mini" title="Editar" aria-label="Editar" onclick="editarBemContratado(${b.id})">✎</button>
+          <button class="bc-mini" title="${b.ativo?'Inativar':'Reativar'}" aria-label="${b.ativo?'Inativar':'Reativar'}" onclick="alterarStatusBemContratado(${b.id},${!b.ativo})">${b.ativo?'⏸':'↻'}</button>
+        </td></tr>`).join('')}</tbody></table></div>`;
 }
 
 async function filtrarBensContratados() {
     const busca = document.getElementById('bcBusca')?.value || '';
     const produto = document.getElementById('bcFiltroProduto')?.value || '';
     const local_id = document.getElementById('bcFiltroLocal')?.value || '';
+    const tipo_equipamento = document.getElementById('bcFiltroTipo')?.value || '';
     const status = document.getElementById('bcFiltroStatus')?.value || 'todos';
-    const qs = new URLSearchParams({ busca, produto, local_id, status });
+    const qs = new URLSearchParams({ busca, produto, local_id, tipo_equipamento, status });
     const res = await fetch(`${API_URL}/api/contratados?${qs}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
-    const dados = await res.json();
+    const dados = await res.json().catch(()=>({}));
     if (!res.ok) return bcMensagem(dados.error || 'Falha ao filtrar.', true);
     window.bcDados = dados;
     document.getElementById('bcTabela').innerHTML = bcRenderTabela(dados);
+    bcAtualizarResumo(dados);
 }
+
+function bcLimparFiltros() {
+    ['bcBusca','bcFiltroLocal','bcFiltroTipo','bcFiltroProduto'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    const st=document.getElementById('bcFiltroStatus'); if(st) st.value='todos';
+    filtrarBensContratados();
+}
+
+function bcExportarExcel() {
+    const rows = (window.bcDados || []).map(b => ({
+        'Código': b.codigo,
+        'Tipo de equipamento': b.tipo_equipamento || '',
+        'Equipamento': b.produto,
+        'Local': b.local_nome,
+        'Setor': b.setor_nome,
+        'Situação': b.ativo ? 'ATIVO' : 'INATIVO'
+    }));
+    if (!window.XLSX) {
+        bcMensagem('Biblioteca Excel indisponível. Atualize a página e tente novamente.', true);
+        return;
+    }
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{wch:16},{wch:22},{wch:16},{wch:34},{wch:28},{wch:14}];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Bens Contratados');
+    XLSX.writeFile(wb, 'bens_contratados_filtrados.xlsx');
+}
+
+function bcImprimirPDF() { window.print(); }
 
 function abrirFormularioBemContratado(bem = null) {
     bemContratadoEmEdicao = bem ? bem.id : null;
@@ -24734,6 +24810,12 @@ function abrirFormularioBemContratado(bem = null) {
             <input id="bcCodigo" required maxlength="100" placeholder="Código" value="${bcEscapar(bem?.codigo || '')}" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #94a3b8;border-radius:6px;">
             <select id="bcProduto" required style="width:100%;padding:11px;border:1px solid #94a3b8;border-radius:6px;">
                 <option value="CPU" ${bem?.produto==='CPU'?'selected':''}>CPU</option><option value="MONITOR" ${bem?.produto==='MONITOR'?'selected':''}>MONITOR</option>
+            </select>
+            <select id="bcTipoEquipamento" style="width:100%;padding:11px;border:1px solid #94a3b8;border-radius:6px;">
+                <option value="">Tipo não informado</option>
+                <option value="Tipo 1" ${bem?.tipo_equipamento==='Tipo 1'?'selected':''}>Tipo 1</option>
+                <option value="Tipo 2" ${bem?.tipo_equipamento==='Tipo 2'?'selected':''}>Tipo 2</option>
+                <option value="Tipo 3" ${bem?.tipo_equipamento==='Tipo 3'?'selected':''}>Tipo 3</option>
             </select>
             <select id="bcLocal" required onchange="bcAtualizarSetores()" style="width:100%;padding:11px;border:1px solid #94a3b8;border-radius:6px;">
                 <option value="">Selecione o local</option>
@@ -24765,7 +24847,8 @@ async function salvarBemContratado(event) {
         codigo: document.getElementById('bcCodigo').value.trim(),
         produto: document.getElementById('bcProduto').value,
         local_id: Number(document.getElementById('bcLocal').value),
-        setor_id: Number(document.getElementById('bcSetor').value)
+        setor_id: Number(document.getElementById('bcSetor').value),
+        tipo_equipamento: document.getElementById('bcTipoEquipamento')?.value || null
     };
     const url = bemContratadoEmEdicao ? `${API_URL}/api/contratados/${bemContratadoEmEdicao}` : `${API_URL}/api/contratados`;
     const res = await fetch(url, {

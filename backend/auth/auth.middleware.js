@@ -17,7 +17,7 @@ const verificarToken = (req, res, next) => {
 
         // Injeta o objeto completo para que req.user.local_id funcione na rota
         req.userId = decoded.id;
-        req.perfil = decoded.perfil;
+        req.perfil = String(decoded.perfil || '').trim().toLowerCase();
         req.user = {
             id: decoded.id,
             perfil: decoded.perfil,
@@ -30,7 +30,9 @@ const verificarToken = (req, res, next) => {
 
 const verificarPerfil = (perfisPermitidos) => {
     return (req, res, next) => {
-        if (!perfisPermitidos.includes(req.perfil)) {
+        const perfilAtual = String(req.perfil || '').trim().toLowerCase();
+        const permitidos = perfisPermitidos.map(p => String(p || '').trim().toLowerCase());
+        if (!permitidos.includes(perfilAtual)) {
             return res.status(403).send('Acesso negado: perfil sem permissão');
         }
         next();

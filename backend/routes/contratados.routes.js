@@ -27,9 +27,9 @@ router.get('/opcoes', async (req, res) => {
 
 router.get('/', async (req, res) => {
     try {
-        const { busca = '', produto = '', local_id = '', setor_id = '' } = req.query;
+        const { busca = '', produto = '', local_id = '', setor_id = '', tipo_equipamento = '' } = req.query;
         const result = await db.query(`
-            SELECT bc.id, bc.codigo, bc.produto, bc.local_id, l.nome AS local_nome,
+            SELECT bc.id, bc.codigo, bc.produto, bc.tipo_equipamento, bc.local_id, l.nome AS local_nome,
                    bc.setor_id, s.nome AS setor_nome, COALESCE(bc.ativo, TRUE) AS ativo
             FROM bens_contratados bc
             JOIN locais l ON l.id = bc.local_id
@@ -38,9 +38,10 @@ router.get('/', async (req, res) => {
               AND ($2 = '' OR bc.produto = $2)
               AND ($3 = '' OR bc.local_id = $3::integer)
               AND ($4 = '' OR bc.setor_id = $4::integer)
-              AND ($5 = 'todos' OR COALESCE(bc.ativo, TRUE) = ($5 = 'ativos'))
+              AND ($5 = '' OR bc.tipo_equipamento = $5)
+              AND ($6 = 'todos' OR COALESCE(bc.ativo, TRUE) = ($6 = 'ativos'))
             ORDER BY bc.produto, bc.codigo
-        `, [String(busca), String(produto), String(local_id), String(setor_id), String(req.query.status || 'ativos')]);
+        `, [String(busca), String(produto), String(local_id), String(setor_id), String(tipo_equipamento), String(req.query.status || 'ativos')]);
         res.json(result.rows);
     } catch (err) {
         res.status(500).json({ error: 'Não foi possível listar os bens contratados.' });
@@ -48,9 +49,9 @@ router.get('/', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-    const { codigo, produto, local_id, setor_id } = req.body;
+    const { codigo, produto, local_id, setor_id, tipo_equipamento = null } = req.body;
     const cod = String(codigo || '').trim();
-    if (!cod || !['CPU', 'MONITOR'].includes(produto) || !local_id || !setor_id) {
+    if (!cod || !['CPU', 'MONITOR'].includes(produto) || !local_id || !setor_id || (tipo_equipamento && !['Tipo 1', 'Tipo 2', 'Tipo 3'].includes(tipo_equipamento))) {
         return res.status(400).json({ error: 'Informe código, produto, local e setor.' });
     }
     try {
@@ -58,10 +59,10 @@ router.post('/', async (req, res) => {
             return res.status(400).json({ error: 'O setor selecionado não pertence ao local informado.' });
         }
         const result = await db.query(
-            `INSERT INTO bens_contratados (codigo, produto, local_id, setor_id)
-             VALUES ($1, $2, $3, $4)
-             RETURNING id, codigo, produto, local_id, setor_id, ativo`,
-            [cod, produto, local_id, setor_id]
+            `INSERT INTO bens_contratados (codigo, produto, local_id, setor_id, tipo_equipamento)
+             VALUES ($1, $2, $3, $4, $5)
+             RETURNING id, codigo, produto, tipo_equipamento, local_id, setor_id, ativo`,
+            [cod, produto, local_id, setor_id, tipo_equipamento || null]
         );
         res.status(201).json(result.rows[0]);
     } catch (err) {
@@ -71,9 +72,9 @@ router.post('/', async (req, res) => {
 });
 
 router.put('/:id', async (req, res) => {
-    const { codigo, produto, local_id, setor_id } = req.body;
+    const { codigo, produto, local_id, setor_id, tipo_equipamento = null } = req.body;
     const cod = String(codigo || '').trim();
-    if (!cod || !['CPU', 'MONITOR'].includes(produto) || !local_id || !setor_id) {
+    if (!cod || !['CPU', 'MONITOR'].includes(produto) || !local_id || !setor_id || (tipo_equipamento && !['Tipo 1', 'Tipo 2', 'Tipo 3'].includes(tipo_equipamento))) {
         return res.status(400).json({ error: 'Informe código, produto, local e setor.' });
     }
     try {
@@ -82,10 +83,10 @@ router.put('/:id', async (req, res) => {
         }
         const result = await db.query(
             `UPDATE bens_contratados
-             SET codigo = $1, produto = $2, local_id = $3, setor_id = $4
-             WHERE id = $5
-             RETURNING id, codigo, produto, local_id, setor_id, ativo`,
-            [cod, produto, local_id, setor_id, req.params.id]
+             SET codigo = $1, produto = $2, local_id = $3, setor_id = $4, tipo_equipamento = $5
+             WHERE id = $6
+             RETURNING id, codigo, produto, tipo_equipamento, local_id, setor_id, ativo`,
+            [cod, produto, local_id, setor_id, tipo_equipamento || null, req.params.id]
         );
         if (!result.rowCount) return res.status(404).json({ error: 'Bem contratado não encontrado.' });
         res.json(result.rows[0]);

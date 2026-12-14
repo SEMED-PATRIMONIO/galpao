@@ -24658,7 +24658,7 @@ async function telaBensContratados() {
         app.innerHTML = `
           <section id="bcPainel" class="bc-glass">
             <header class="bc-topo">
-              <div><div class="bc-kicker">GESTÃO DE EQUIPAMENTOS</div><h2>💻 BENS CONTRATADOS</h2><p>Consulta, filtros e gerenciamento dos equipamentos contratados.</p></div>
+              <div class="bc-titulo"><h2>💻 BENS CONTRATADOS</h2><p>Consulta, filtros e gerenciamento dos equipamentos contratados.</p></div>
             </header>
             <div class="bc-filtros">
               <label>LOCAL<select id="bcFiltroLocal" onchange="filtrarBensContratados()"><option value="">Todos os locais</option>
@@ -24682,19 +24682,22 @@ async function telaBensContratados() {
             <div id="bcMensagem" role="status"></div>
           </section>
           <style>
-            #bcPainel{width:calc(100% - 24px);max-width:1600px;margin:12px auto;padding:clamp(14px,2vw,26px);box-sizing:border-box;color:#f8fbff;border:1px solid rgba(255,255,255,.28);border-radius:20px;background:linear-gradient(135deg,rgba(17,91,157,.76),rgba(12,48,91,.72));box-shadow:0 18px 48px rgba(0,20,55,.25);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-            #bcPainel .bc-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-            #bcPainel h2{margin:3px 0;font-size:clamp(20px,2vw,28px);color:#fff}
-            #bcPainel p{margin:5px 0;color:rgba(255,255,255,.78)}
-            #bcPainel .bc-kicker{font-size:11px;letter-spacing:2px;color:#b9dcff;font-weight:800}
+            html:has(#bcPainel),body:has(#bcPainel){height:100%;overflow:hidden}
+            #app-content:has(#bcPainel){height:100dvh;max-height:100dvh;overflow:hidden;box-sizing:border-box}
+            #bcPainel{width:calc(100% - 24px);max-width:1600px;height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);margin:12px auto;padding:clamp(12px,1.5vw,20px);box-sizing:border-box;color:#f8fbff;border:1px solid rgba(255,255,255,.28);border-radius:20px;background:linear-gradient(135deg,rgba(17,91,157,.76),rgba(12,48,91,.72));box-shadow:0 18px 48px rgba(0,20,55,.25);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:flex;flex-direction:column;overflow:hidden}
+            #bcPainel .bc-topo{display:flex;justify-content:flex-start;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 8px;flex:0 0 auto}
+            #bcPainel .bc-titulo{display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-width:0}
+            #bcPainel h2{margin:0;font-size:clamp(20px,2vw,28px);line-height:1.2;color:#fff;white-space:nowrap}
+            #bcPainel p{margin:0;color:rgba(255,255,255,.78);font-size:13px}
+            #bcPainel .bc-kicker{display:none}
             #bcPainel .bc-btn{min-height:42px;padding:10px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.35);font-weight:800;font-size:12px;letter-spacing:.3px;cursor:pointer;box-shadow:0 5px 14px rgba(0,0,0,.12);transition:.18s}
             #bcPainel .bc-btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
             #bcPainel .bc-neutro{background:rgba(225,241,255,.2);color:#fff}
             #bcPainel .bc-azul{background:rgba(32,129,225,.8);color:white}
             #bcPainel .bc-export{background:rgba(255,255,255,.17);color:white}
             #bcPainel .bc-filtros{display:grid;grid-template-columns:1.35fr 1fr .8fr 1fr 1.2fr auto;gap:10px;align-items:end;padding:11px 15px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(226,241,255,.13)}
-            #bcPainel .bc-filtros label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0;min-height:59px;font-size:10px;line-height:12px;font-weight:900;letter-spacing:.8px;color:#d8ecff}
-            #bcPainel .bc-filtros .bc-busca{align-self:end}
+            #bcPainel .bc-filtros label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;align-self:stretch;min-width:0;height:59px;min-height:59px;box-sizing:border-box;font-size:10px;line-height:12px;font-weight:900;letter-spacing:.8px;color:#d8ecff}
+            #bcPainel .bc-filtros .bc-busca{align-self:stretch}
             #bcPainel .bc-filtros select,#bcPainel .bc-filtros input{width:100%;height:42px;box-sizing:border-box;padding:0 10px;border:1px solid rgba(255,255,255,.34);border-radius:8px;background:rgba(255,255,255,.88);color:#102d4b;font-weight:650;outline:none}
             #bcPainel .bc-limpar{height:42px;white-space:nowrap}
             #bcPainel .bc-resumo{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;margin:10px 0 12px}
@@ -24703,7 +24706,8 @@ async function telaBensContratados() {
             #bcPainel .bc-acoes-resumo .bc-btn{width:131px;min-width:131px;height:63px;min-height:63px;box-sizing:border-box;padding:8px 10px;border-radius:11px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap}
             #bcPainel .bc-indicador strong{display:block;font-size:23px;color:#fff}
             #bcPainel .bc-indicador span{font-size:10px;letter-spacing:.7px;color:#d7ebff;font-weight:800}
-            #bcPainel .bc-scroll{height:calc(100vh - 300px);max-height:calc(100vh - 300px);overflow-y:auto;overflow-x:hidden;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(255,255,255,.92)}
+            #bcPainel #bcTabela{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+            #bcPainel .bc-scroll{flex:1 1 auto;min-height:0;height:auto;max-height:none;overflow-y:auto;overflow-x:hidden;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(255,255,255,.92)}
             #bcPainel table{width:100%;table-layout:fixed;border-collapse:collapse;color:#15324e}
             #bcPainel thead th{position:sticky;top:0;z-index:2;background:rgba(211,231,250,.98);color:#15395d}
             #bcPainel th,#bcPainel td{padding:11px 10px;text-align:left;overflow-wrap:anywhere;border-bottom:1px solid rgba(20,67,111,.12)}
@@ -24712,14 +24716,14 @@ async function telaBensContratados() {
             #bcPainel .bc-mini{width:34px;height:32px;padding:4px;border:1px solid rgba(12,58,102,.2);border-radius:7px;background:#e6f1fc;color:#17446e;font-weight:800;cursor:pointer}
             #bcPainel #bcMensagem{margin-top:10px;color:#fff;font-weight:700}
             @media(max-width:1050px){#bcPainel .bc-filtros{grid-template-columns:repeat(3,minmax(0,1fr))}}
-            @media(max-width:650px){#bcPainel .bc-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}#bcPainel .bc-busca{grid-column:1/-1}#bcPainel .bc-limpar{grid-column:1/-1}#bcPainel .bc-acoes-resumo{width:100%;margin-left:0;flex-wrap:wrap}#bcPainel .bc-acoes-resumo .bc-btn{flex:1;min-width:calc(50% - 8px);width:auto}}
+            @media(max-width:650px){#bcPainel{height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);width:calc(100% - 12px);margin:6px auto;padding:10px}#bcPainel .bc-titulo{gap:6px}#bcPainel .bc-titulo p{flex-basis:100%}#bcPainel .bc-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}#bcPainel .bc-busca{grid-column:1/-1}#bcPainel .bc-limpar{grid-column:1/-1}#bcPainel .bc-acoes-resumo{width:100%;margin-left:0;flex-wrap:wrap}#bcPainel .bc-acoes-resumo .bc-btn{flex:1;min-width:calc(50% - 8px);width:auto}}
             @media(max-width:480px){#bcPainel .bc-filtros{grid-template-columns:1fr}#bcPainel .bc-busca,#bcPainel .bc-limpar{grid-column:auto}}
             @media print{
               @page{size:A4 portrait;margin:10mm}
               body{background:#fff!important}
               body *{visibility:hidden!important}
               #bcPainel,#bcPainel *{visibility:visible!important}
-              #bcPainel{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+              #bcPainel{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:auto!important;max-height:none!important;max-width:none!important;margin:0!important;padding:0!important;display:block!important;overflow:visible!important;background:#fff!important;color:#111!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
               #bcPainel .bc-topo p,#bcPainel .bc-kicker,#bcPainel .bc-acoes-topo,#bcPainel .bc-acoes-resumo,#bcPainel .bc-filtros,#bcPainel #bcFormulario,#bcPainel #bcMensagem,#bcPainel .bc-mini{display:none!important}
               #bcPainel h2,#bcPainel th,#bcPainel td,#bcPainel .bc-indicador span,#bcPainel .bc-indicador strong{color:#111!important}
               #bcPainel .bc-resumo{margin:5px 0}#bcPainel .bc-indicador{background:#fff!important;border:1px solid #aaa!important}

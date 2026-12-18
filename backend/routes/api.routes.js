@@ -6071,7 +6071,7 @@ router.get('/patrimonio/recentes/:local_id', verificarToken, async (req, res) =>
     const { local_id } = req.params;
     try {
         const result = await db.query(
-            `SELECT p.nome AS nome_produto, pa.numero_serie, pa.data_atualizacao 
+            `SELECT pa.id, p.nome AS nome_produto, pa.numero_serie, pa.data_atualizacao 
              FROM patrimonios pa
              JOIN produtos p ON pa.produto_id = p.id
              WHERE pa.local_id = $1 
@@ -7685,12 +7685,22 @@ router.get('/patrimonio/obter-nf/:id', verificarToken, async (req, res) => {
 });
 
 router.post('/patrimonio/cadastrar-completo', verificarToken, upload.single('arquivo_nf'), async (req, res) => {
-    const { nome, setor_id, quantidade, numero_nf, adquirido_2025, local_id_manual } = req.body;
+    const { nome, setor_id, quantidade, numero_nf, adquirido_2025, local_id_manual,
+        patrimoniado, patrimonio, serial_numero, propriedade_escola, propriedade_semed, observacao } = req.body;
     
     // 1. GARANTIA DO LOCAL_ID: Pega do token ou do que veio do frontend
     const localId = req.user.local_id || local_id_manual || 26; 
     const usuarioId = req.user.id;
     const qtdNum = parseInt(quantidade);
+    if (!nome || !nome.trim() || !Number.isInteger(qtdNum) || qtdNum < 1) {
+        return res.status(400).json({error:'Informe o nome e uma quantidade válida.'});
+    }
+    if (patrimoniado === 'true' && (!patrimonio || !String(patrimonio).trim())) {
+        return res.status(400).json({error:'Informe o Nº Patrimônio quando PATRIMONIADO estiver marcado.'});
+    }
+    if (propriedade_escola === 'true' && propriedade_semed === 'true') {
+        return res.status(400).json({error:'As propriedades da Escola e da SEMED não podem ser marcadas simultaneamente.'});
+    }
 
     // 2. ANO CORRENTE COM 4 DÍGITOS
     const anoAtual = new Date().getFullYear(); // Retorna 2026
@@ -7740,16 +7750,22 @@ router.post('/patrimonio/cadastrar-completo', verificarToken, upload.single('arq
 
             await client.query(
                 `INSERT INTO patrimonios 
-                (produto_id, numero_serie, local_id, setor_id, status, nota_fiscal, estado, adquirido_pos_2025, url_nota_fiscal, em_transito, data_atualizacao) 
-                VALUES ($1, $2, $3, $4, 'ESTOQUE', $5, 'BOM', $6, $7, false, NOW())`,
+                (produto_id, numero_serie, local_id, setor_id, status, nota_fiscal, estado, adquirido_pos_2025, url_nota_fiscal, em_transito, data_atualizacao,
+                 patrimoniado, patrimonio, serial_numero, propriedade_escola, propriedade_semed, observacao) 
+                VALUES ($1, $2, $3, $4, 'ESTOQUE', $5, 'BOM', false, $6, false, NOW(), $7, $8, $9, $10, $11, $12)`,
                 [
                     produtoId, 
                     novaSerie, 
                     localId,    // Agora salvando o local_id que estava vindo nulo
                     setor_id, 
-                    numero_nf, 
-                    adquirido_2025 === 'true', 
-                    req.file ? req.file.path : null
+                    numero_nf || null,
+                    req.file ? req.file.path : null,
+                    patrimoniado === 'true',
+                    patrimoniado === 'true' ? (patrimonio || null) : null,
+                    serial_numero || null,
+                    propriedade_escola === 'true',
+                    propriedade_semed === 'true',
+                    observacao || null
                 ]
             );
         }
@@ -7763,6 +7779,59 @@ router.post('/patrimonio/cadastrar-completo', verificarToken, upload.single('arq
     } finally {
         client.release();
     }
+});
+
+
+// Consulta individual para edição do cadastro patrimonial.
+router.get('/patrimonio/itens/:id', verificarToken, async (req, res) => {
+  try {
+    const localId = req.user.local_id;
+    const { rows } = await db.query(`
+      SELECT pa.id, pa.numero_serie, pa.setor_id, pa.patrimonio, pa.serial_numero,
+             pa.nota_fiscal AS marca_modelo, pa.observacao, pa.patrimoniado,
+             pa.propriedade_escola, pa.propriedade_semed, pr.nome AS nome_produto
+      FROM patrimonios pa JOIN produtos pr ON pr.id=pa.produto_id
+      WHERE pa.id=$1 AND ($2::int IS NULL OR pa.local_id=$2)`, [req.params.id, localId || null]);
+    if (!rows.length) return res.status(404).json({error:'Bem não encontrado ou sem permissão.'});
+    res.json(rows[0]);
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
+router.put('/patrimonio/editar/:id', verificarToken, async (req, res) => {
+  const { nome, setor_id, patrimonio, serial_numero, marca_modelo, observacao,
+          patrimoniado, propriedade_escola, propriedade_semed } = req.body;
+  const client = await db.pool.connect();
+  try {
+    if (!nome || !nome.trim()) return res.status(400).json({error:'O nome do bem é obrigatório.'});
+    if (propriedade_escola && propriedade_semed) return res.status(400).json({error:'As propriedades da Escola e da SEMED não podem ser marcadas simultaneamente.'});
+    if (patrimoniado && (!patrimonio || !String(patrimonio).trim())) return res.status(400).json({error:'Informe o Nº Patrimônio quando PATRIMONIADO estiver marcado.'});
+    await client.query('BEGIN');
+    const localId=req.user.local_id;
+    const atual=await client.query(`SELECT pa.*, pr.nome AS nome_produto FROM patrimonios pa
+      JOIN produtos pr ON pr.id=pa.produto_id WHERE pa.id=$1 AND ($2::int IS NULL OR pa.local_id=$2) FOR UPDATE`,
+      [req.params.id,localId||null]);
+    if(!atual.rows.length) { await client.query('ROLLBACK'); return res.status(404).json({error:'Bem não encontrado ou sem permissão.'}); }
+    const b=atual.rows[0];
+    await client.query(`UPDATE produtos SET nome=$1 WHERE id=$2`,[nome.trim().toUpperCase(),b.produto_id]);
+    await client.query(`UPDATE patrimonios SET setor_id=$1, patrimonio=$2, serial_numero=$3,
+      nota_fiscal=$4, observacao=$5, patrimoniado=$6, propriedade_escola=$7, propriedade_semed=$8,
+      data_atualizacao=NOW() WHERE id=$9`,
+      [setor_id||null, patrimoniado?String(patrimonio).trim():null, serial_numero||null,
+       marca_modelo||null, observacao||null, !!patrimoniado, !!propriedade_escola, !!propriedade_semed, req.params.id]);
+    const depois={nome:nome.trim().toUpperCase(),setor_id:setor_id||null,patrimonio:patrimoniado?patrimonio:null,
+      serial_numero:serial_numero||null,marca_modelo:marca_modelo||null,observacao:observacao||null,
+      patrimoniado:!!patrimoniado,propriedade_escola:!!propriedade_escola,propriedade_semed:!!propriedade_semed};
+    await client.query(`INSERT INTO historico_movimentacoes
+      (usuario_id,produto_id,quantidade,tipo_movimentacao,origem_destino)
+      VALUES ($1,$2,1,'EDICAO', $3)`,
+      [req.user.id,b.produto_id,JSON.stringify({bem_id:Number(req.params.id),antes:{
+        nome:b.nome_produto,setor_id:b.setor_id,patrimonio:b.patrimonio,serial_numero:b.serial_numero,
+        marca_modelo:b.nota_fiscal,observacao:b.observacao,patrimoniado:b.patrimoniado,
+        propriedade_escola:b.propriedade_escola,propriedade_semed:b.propriedade_semed
+      },depois})]);
+    await client.query('COMMIT'); res.json({success:true});
+  } catch(e) { await client.query('ROLLBACK'); res.status(500).json({error:e.message}); }
+  finally { client.release(); }
 });
 
 router.get('/patrimonio/checar-disponibilidade/:serie', verificarToken, async (req, res) => {

@@ -367,9 +367,7 @@ async function carregarDashboard() {
             <button class="btn-grande btn-vidro" onclick="telaSolicitarServicoImpressora('recarga')"><i>🧪</i><span>SOLICITAR RECARGA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaSolicitarServicoImpressora('manutencao')"><i>🛠️</i><span>SOLICITAR MANUTENÇÃO<br>IMPRESSORA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaSolicitarManutencaoPC('')"><i>💻</i><span>SOLICITAR MANUTENÇÃO<br>INFORMÁTICA</span></button>
-            <button class="btn-grande btn-vidro" onclick="renderSubmenuCadastrosEscola()"><i>👩‍🎓</i><span>TURMAS</span></button>
-            <button class="btn-grande btn-vidro" onclick="abrirMenuPatrimonioEscola()"><i>🏛️</i><span>PATRIMÔNIO</span></button>
-            <button class="btn-grande btn-vidro" onclick="renderSubmenuUniformesKits()"><i>👕</i><span>UNIFORMES & KITS</span></button>
+            <button class="btn-grande btn-vidro" onclick="abrirMenuPatrimonioEscola()"><i>🏛️</i><span>INVENTÁRIO</span></button>
             <button class="btn-grande btn-vidro" onclick="telaEscolaConfirmarRecebimento()">
                 ${contagemEntregas > 0 ? `<div class="badge-alerta-entrega">${contagemEntregas}</div>` : ''}
                 <i>🚚</i><span>ENTREGAS A CAMINHO</span>
@@ -382,7 +380,6 @@ async function carregarDashboard() {
     else if (perfil === 'super') {
         html += `
             <button class="btn-grande btn-vidro" onclick="telaGerenciarUsuarios()"><i>🪪</i><span>GERENCIAR USUÁRIOS</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaGestaoProfessores()"><i>👩‍🎓</i><span>PROFESSORES</span></button>
             <button class="btn-grande btn-vidro" onclick="telaHistoricoRemessas()"><i>🏷️</i><span>ROMANEIOS</span></button>
             <button class="btn-grande btn-vidro" onclick="telaAdminDashboard()"><i>🌎</i><span>PAINEL GERAL<br>DE PEDIDOS</span></button>
             <button class="btn-grande btn-vidro" onclick="telaHistoricoGeral()"><i>🔍</i><span>HISTÓRICO MOVIMENTAÇÃO</span></button>
@@ -422,7 +419,7 @@ async function carregarDashboard() {
             <button class="btn-grande btn-vidro" onclick="telaSolicitarServicoImpressora('recarga')"><i>🧪</i><span>SOLICITAR RECARGA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaSolicitarServicoImpressora('manutencao')"><i>🛠️</i><span>SOLICITAR MANUTENÇÃO<br>IMPRESSORA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaSolicitarManutencaoPC('')"><i>💻</i><span>MANUTENÇÃO INFORMÁTICA</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaGestaoProfessores()"><i>👩‍🎓</i><span>CADASTRO DE<br>PROFESSORES</span></button>
+            <button class="btn-grande btn-vidro" onclick="abrirMenuPatrimonioEscola()"><i>🏛️</i><span>INVENTÁRIO</span></button>
             <button class="btn-grande btn-vidro" onclick="telaAlterarSenha()"><i>🗝️</i><span>ALTERAR SENHA</span></button>
         `;
     }
@@ -430,6 +427,7 @@ async function carregarDashboard() {
     else if (perfil === 'dti') {
         html += `
             <button class="btn-grande btn-vidro" onclick="telaBensContratados()"><i>💻</i><span>BENS CONTRATADOS</span></button>
+            <button class="btn-grande btn-vidro" onclick="abrirMenuPatrimonioEscola()"><i>🏛️</i><span>INVENTÁRIO</span></button>
             <button class="btn-grande btn-vidro" onclick="telaListarChamadosPC_DTI()"><i>💻</i><span>FILA DE CHAMADOS<br>INFORMÁTICA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaDashboardComputadores()"><i>📈</i><span>ATENDIMENTOS REALIZADOS<br>INFORMÁTICA</span></button>
             <button class="btn-grande btn-vidro" onclick="telaFilaAtendimentoImpressoras()"><i>🖨️</i><span>FILA DE CHAMADOS<br>IMPRESSORA</span></button>
@@ -475,7 +473,7 @@ async function carregarDashboard() {
             </button>
 
             <button class="btn-grande btn-vidro" onclick="carregarConsultaEstoque()"><i>🔎</i><span>CONSULTA ESTOQUE</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaGestaoProfessores()"><i>👩‍🎓</i><span>PROFESSORES</span></button>
+            <button class="btn-grande btn-vidro" onclick="abrirMenuPatrimonioEscola()"><i>🏛️</i><span>INVENTÁRIO</span></button>
             <button class="btn-grande btn-vidro" onclick="abrirSubmenuVitrificado('RELATÓRIOS', getBotoesSubmenu('admin', 'RELATÓRIOS'))"><i>📊</i><span>RELATÓRIOS</span></button>
             <button class="btn-grande btn-vidro" onclick="telaAlterarSenha()"><i>🗝️</i><span>ALTERAR SENHA</span></button>
         `;
@@ -552,7 +550,7 @@ async function carregarDashboard() {
             <button class="btn-grande btn-vidro" onclick="carregarConsultaEstoque()">
                 <i>🔎</i><span>CONSULTA ESTOQUE</span>
             </button>
-            <button class="btn-grande btn-vidro" onclick="telaGestaoProfessores()"><i>👩‍🎓</i><span>PROFESSORES</span></button>
+            <button class="btn-grande btn-vidro" onclick="abrirMenuPatrimonioEscola()"><i>🏛️</i><span>INVENTÁRIO</span></button>
             <button class="btn-grande btn-vidro" onclick="abrirSubmenuVitrificado('RELATÓRIOS', getBotoesSubmenu('estoque', 'RELATÓRIOS'))">
                 <i>📊</i><span>RELATÓRIOS</span>
             </button>
@@ -629,11 +627,6 @@ function getBotoesSubmenu(perfil, titulo, contagem = 0, contagemProntos = 0) {
             <button class="btn-grande btn-vidro" onclick="telaAuditoriaPedidos()"><i>♻️</i><span>FLUXO DO PEDIDO</span></button>
             <button class="btn-grande btn-vidro" onclick="telaHistoricoGeral()"><i>🔍</i><span>HISTÓRICO MOVIMENTAÇÃO</span></button>
             <button class="btn-grande btn-vidro" onclick="telaRelatorioLogStatus()"><i>🕵️</i><span>HISTÓRICO PEDIDOS</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaRelatoriosFaltantes()"><i>👕</i><span>ALUNOS QUE FALTAM<br>RECEBER UNIFORME/KIT</span></button>            
-            <button class="btn-grande btn-vidro" onclick="telaProgressoGeralEscolas()"><i>📐</i><span>ENTREGA DE UNIFORMES<br>E KITS</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaRelatorioConsolidado()"><i>🚨</i><span>LISTAGEM DE QUEM<br>RECEBEU OU FALTA RECEBER</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaRelatorioProfessores()"><i>📈</i><span>LISTA DE PROFESSORES<br>ATIVOS</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaRelatorioPendenciaKit6()()"><i>👥</i><span>PROFESSORES QUE<br>FALTAM RECEBER KIT 6</span></button>
         `;
     }
 
@@ -653,11 +646,6 @@ function getBotoesSubmenu(perfil, titulo, contagem = 0, contagemProntos = 0) {
             <button class="btn-grande btn-vidro" onclick="telaAuditoriaPedidos()"><i>♻️</i><span>FLUXO DO PEDIDO</span></button>
             <button class="btn-grande btn-vidro" onclick="telaHistoricoGeral()"><i>🔍</i><span>HISTÓRICO MOVIMENTAÇÃO</span></button>
             <button class="btn-grande btn-vidro" onclick="telaRelatorioLogStatus()"><i>🕵️</i><span>HISTÓRICO PEDIDOS</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaRelatoriosFaltantes()"><i>👕</i><span>ALUNOS QUE FALTAM<br>RECEBER UNIFORME/KIT</span></button>            
-            <button class="btn-grande btn-vidro" onclick="telaProgressoGeralEscolas()"><i>📐</i><span>ENTREGA DE UNIFORMES<br>E KITS</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaRelatorioConsolidado()"><i>🚨</i><span>LISTAGEM DE QUEM<br>RECEBEU OU FALTA RECEBER</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaRelatorioProfessores()"><i>📈</i><span>LISTA DE PROFESSORES<br>ATIVOS</span></button>
-            <button class="btn-grande btn-vidro" onclick="telaRelatorioPendenciaKit6()()"><i>👥</i><span>PROFESSORES QUE FALTAM<br>RECEBER KIT 6</span></button>
         `;
     }
     return '';

@@ -12196,7 +12196,7 @@ async function telaAdminPedidoPatrimonios() {
                         <option value="">-- SELECIONE O MODELO --</option>
                         ${produtos.map(p=>`<option value="${p.id}">${p.nome}</option>`).join('')}
                     </select>
-                    <label>Nº PATRIMÔNIO:</label>
+                    <label>CONTROLE INTERNO:</label>
                     <select id="pat_individual" class="input-vidro"></select>
                     <button onclick="addCarrinhoPatrimonio()" class="btn-vidro" style="background:#10b981; margin-top:15px; width:100%;">➕ ADICIONAR</button>
                 </div>
@@ -13916,15 +13916,12 @@ async function telaPatrimonioEscolaCatalogo() {
         <div class="painel-vidro" style="width: 1150px; height: 620px; display: flex; gap: 20px; padding: 25px; border: 1px solid rgba(255,255,255,0.2); overflow: hidden;">
             <div style="flex: 1; display: flex; flex-direction: column; gap: 15px;">
                 <h2 style="color:white; margin:0 0 10px 0;">📝 NOVO BEM</h2>
-                
-                <div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 12px; border: 1px solid rgba(59, 130, 246, 0.3);">
-                    <label style="color:#60a5fa; font-weight:bold; display:flex; align-items:center; gap:10px; cursor:pointer; font-size: 0.85rem;">
-                        <input type="checkbox" id="check-2025" onchange="alternarLogica2025(this.checked)" style="transform: scale(1.3);">
-                        BEM ADQUIRIDO A PARTIR DE 01/01/2025?
-                    </label>
+                <div style="display:flex; flex-wrap:wrap; gap:12px; padding:8px 0;">
+                    <label><input type="checkbox" id="cat-patrimoniado" onchange="document.getElementById('cat-patrimonio').disabled=!this.checked; if(!this.checked)document.getElementById('cat-patrimonio').value='';"> PATRIMONIADO</label>
+                    <label><input type="checkbox" id="cat-prop-escola" onchange="if(this.checked)document.getElementById('cat-prop-semed').checked=false;"> PROPRIEDADE DA ESCOLA</label>
+                    <label><input type="checkbox" id="cat-prop-semed" onchange="if(this.checked)document.getElementById('cat-prop-escola').checked=false;"> PROPRIEDADE DA SEMED</label>
                 </div>
-
-                <div style="overflow-y: auto; flex: 1; padding-right: 10px;">
+<div style="overflow-y: auto; flex: 1; padding-right: 10px;">
                     <div style="margin-bottom: 12px;">
                         <label style="color:white; font-size:0.8rem;">NOME DO BEM:</label>
                         <input type="text" id="cat-nome" class="input-vidro" placeholder="Ex: PROJETOR EPSON" oninput="gerarNumeroSerieAutomatico()">
@@ -13945,25 +13942,33 @@ async function telaPatrimonioEscolaCatalogo() {
 
                     <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; margin-bottom: 12px;">
                         <div>
-                            <label id="label-serie" style="color:white; font-size:0.8rem;">Nº PATRIMÔNIO:</label>
+                            <label id="label-serie" style="color:white; font-size:0.8rem;">CONTROLE INTERNO:</label>
                             <input type="text" id="cat-serie" class="input-vidro" placeholder="Auto-gerado" readonly style="background: rgba(255,255,255,0.05); cursor: not-allowed;">
                         </div>
                         <div>
-                            <label style="color:white; font-size:0.8rem;">Nº RGP:</label>
-                            <input type="text" id="cat-patrimonio" class="input-vidro" placeholder="Pendente" readonly style="background: rgba(255,255,255,0.05); cursor: not-allowed; opacity: 0.6;">
+                            <label style="color:white; font-size:0.8rem;">Nº PATRIMÔNIO:</label>
+                            <input type="text" id="cat-patrimonio" class="input-vidro" placeholder="Obrigatório se patrimoniado" disabled>
                         </div>
                         <div>
-                            <label id="label-nf" style="color:white; font-size:0.8rem;">Nº NF ou CE:</label>
+                            <label id="label-nf" style="color:white; font-size:0.8rem;">Marca/Modelo:</label>
                             <input type="text" id="cat-nf" class="input-vidro">
                         </div>
                     </div>
 
+                    <div style="margin-bottom:12px;">
+                        <label style="color:white;font-size:.8rem;">SERIAL Nº:</label>
+                        <input type="text" id="cat-serial" class="input-vidro" placeholder="Opcional">
+                    </div>
                     <div id="container-arquivo-nf" style="display:none; margin-bottom: 12px;">
                         <label style="color:white; font-size:0.8rem;">ANEXAR NF ou CE (PDF):</label>
                         <input type="file" id="cat-file" accept="application/pdf" class="input-vidro" style="padding: 5px;">
                     </div>
                 </div>
 
+                <div style="margin-top:8px;">
+                    <label style="color:white;font-size:.8rem;">Obs.:</label>
+                    <textarea id="cat-obs" class="input-vidro" rows="2" placeholder="Opcional" style="width:100%;resize:vertical;"></textarea>
+                </div>
                 <div style="display:flex; gap:10px; margin-top: auto;">
                     <button onclick="document.getElementById('modal-catalogo-entrada').remove()" class="btn-sair-vidro" style="flex:1;">FECHAR</button>
                     <button onclick="enviarCadastroComAnexo()" id="btn-salvar" style="flex:2; background:#3b82f6; color:white; border:none; border-radius:10px; font-weight:bold; cursor:pointer;">
@@ -14073,15 +14078,12 @@ async function telaPatrimonioEscolaCatalogo2() {
         <div class="painel-vidro" style="width: 1150px; height: 620px; display: flex; gap: 20px; padding: 25px; border: 1px solid rgba(255,255,255,0.2); overflow: hidden;">
             <div style="flex: 1; display: flex; flex-direction: column; gap: 15px;">
                 <h2 style="color:white; margin:0 0 10px 0;">📝 NOVO BEM</h2>
-                
-                <div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 12px; border: 1px solid rgba(59, 130, 246, 0.3);">
-                    <label style="color:#60a5fa; font-weight:bold; display:flex; align-items:center; gap:10px; cursor:pointer; font-size: 0.85rem;">
-                        <input type="checkbox" id="check-2025" onchange="alternarLogica2025(this.checked)" style="transform: scale(1.3);">
-                        BEM ADQUIRIDO A PARTIR DE 01/01/2025?
-                    </label>
+                <div style="display:flex; flex-wrap:wrap; gap:12px; padding:8px 0;">
+                    <label><input type="checkbox" id="cat-patrimoniado" onchange="document.getElementById('cat-patrimonio').disabled=!this.checked; if(!this.checked)document.getElementById('cat-patrimonio').value='';"> PATRIMONIADO</label>
+                    <label><input type="checkbox" id="cat-prop-escola" onchange="if(this.checked)document.getElementById('cat-prop-semed').checked=false;"> PROPRIEDADE DA ESCOLA</label>
+                    <label><input type="checkbox" id="cat-prop-semed" onchange="if(this.checked)document.getElementById('cat-prop-escola').checked=false;"> PROPRIEDADE DA SEMED</label>
                 </div>
-
-                <div style="overflow-y: auto; flex: 1; padding-right: 10px;">
+<div style="overflow-y: auto; flex: 1; padding-right: 10px;">
                     <div style="margin-bottom: 12px;">
                         <label style="color:white; font-size:0.8rem;">NOME DO BEM:</label>
                         <input type="text" id="cat-nome" class="input-vidro" placeholder="Ex: PROJETOR EPSON" oninput="gerarNumeroSerieAutomatico()">
@@ -14107,20 +14109,28 @@ async function telaPatrimonioEscolaCatalogo2() {
                         </div>
                         <div>
                             <label style="color:white; font-size:0.8rem;">PATRIMÔNIO OFICIAL:</label>
-                            <input type="text" id="cat-patrimonio" class="input-vidro" placeholder="Pendente" readonly style="background: rgba(255,255,255,0.05); cursor: not-allowed; opacity: 0.6;">
+                            <input type="text" id="cat-patrimonio" class="input-vidro" placeholder="Obrigatório se patrimoniado" disabled>
                         </div>
                         <div>
-                            <label id="label-nf" style="color:white; font-size:0.8rem;">Nº NF ou CE:</label>
+                            <label id="label-nf" style="color:white; font-size:0.8rem;">Marca/Modelo:</label>
                             <input type="text" id="cat-nf" class="input-vidro">
                         </div>
                     </div>
 
+                    <div style="margin-bottom:12px;">
+                        <label style="color:white;font-size:.8rem;">SERIAL Nº:</label>
+                        <input type="text" id="cat-serial" class="input-vidro" placeholder="Opcional">
+                    </div>
                     <div id="container-arquivo-nf" style="display:none; margin-bottom: 12px;">
                         <label style="color:white; font-size:0.8rem;">ANEXAR NF ou CE (PDF):</label>
                         <input type="file" id="cat-file" accept="application/pdf" class="input-vidro" style="padding: 5px;">
                     </div>
                 </div>
 
+                <div style="margin-top:8px;">
+                    <label style="color:white;font-size:.8rem;">Obs.:</label>
+                    <textarea id="cat-obs" class="input-vidro" rows="2" placeholder="Opcional" style="width:100%;resize:vertical;"></textarea>
+                </div>
                 <div style="display:flex; gap:10px; margin-top: auto;">
                     <button onclick="document.getElementById('modal-catalogo-entrada').remove()" class="btn-sair-vidro" style="flex:1;">FECHAR</button>
                     <button onclick="enviarCadastroComAnexo()" id="btn-salvar" style="flex:2; background:#3b82f6; color:white; border:none; border-radius:10px; font-weight:bold; cursor:pointer;">
@@ -14312,7 +14322,7 @@ window.enviarCadastroComAnexo = async function() {
     const elSetor = document.getElementById('cat-setor');
     const elQtd = document.getElementById('cat-qtd');
     const elNF = document.getElementById('cat-nf');
-    const elCheck = document.getElementById('check-2025');
+    const elCheck = document.getElementById('cat-patrimoniado');
     const elFile = document.getElementById('cat-file');
     
     // 2. Local ID (Pegando do sistema para garantir que não vá nulo)
@@ -14329,7 +14339,13 @@ window.enviarCadastroComAnexo = async function() {
     formData.append('quantidade', elQtd.value);
     formData.append('local_id_manual', localId); // Garantia para o backend
     formData.append('numero_nf', elNF ? elNF.value : "");
-    formData.append('adquirido_2025', elCheck ? elCheck.checked : false);
+    formData.append('propriedade_escola', document.getElementById('cat-prop-escola')?.checked || false);
+    formData.append('propriedade_semed', document.getElementById('cat-prop-semed')?.checked || false);
+    formData.append('patrimonio', document.getElementById('cat-patrimonio')?.value || '');
+    formData.append('serial_numero', document.getElementById('cat-serial')?.value || '');
+    formData.append('observacao', document.getElementById('cat-obs')?.value || '');
+    formData.append('adquirido_2025', false);
+    formData.append('patrimoniado', elCheck ? elCheck.checked : false);
 
     if (elFile && elFile.files[0]) {
         formData.append('arquivo_nf', elFile.files[0]);
@@ -14355,6 +14371,9 @@ window.enviarCadastroComAnexo = async function() {
             elNome.value = "";
             elQtd.value = "1";
             if (elNF) elNF.value = "";
+            ['cat-patrimoniado','cat-prop-escola','cat-prop-semed'].forEach(id=>{const e=document.getElementById(id);if(e)e.checked=false;});
+            const ep=document.getElementById('cat-patrimonio'); if(ep){ep.value='';ep.disabled=true;} const es=document.getElementById('cat-serial'); if(es)es.value='';
+            const eo=document.getElementById('cat-obs'); if(eo)eo.value='';
             if (elFile) elFile.value = "";
             
             // 2. ATUALIZA A LISTA LATERAL SEM FECHAR O MODAL
@@ -14427,7 +14446,8 @@ async function carregarTabelaInventario() {
                     </td>
                     
                     <td style="padding:8px 15px; text-align:center;">
-                        <button onclick="detalharPatrimonio(${item.id})" style="background:none; border:none; cursor:pointer;">👁️</button>
+                        <button onclick="detalharPatrimonio(${item.id})" style="background:none; border:none; cursor:pointer;" title="Detalhar">👁️</button>
+                        <button onclick="event.stopPropagation(); abrirEdicaoBem(${item.id})" style="background:#2563eb;color:white;border:0;border-radius:5px;padding:5px 8px;cursor:pointer;" title="Editar bem">✏️ EDITAR</button>
                     </td>
                 </tr>
             `;
@@ -14520,6 +14540,9 @@ function abrirMenuPatrimonioEscola() {
                 <button class="btn-grande btn-vidro" onclick="telaPatrimonioConsultaEscola()">
                     <i>📋</i><span>3. VISUALIZAR BENS</span>
                 </button>
+                <button class="btn-grande btn-vidro" onclick="telaPatrimonioConsultaEscola()">
+                    <i>✏️</i><span>4. EDITAR BENS</span>
+                </button>
             
             </div>
         </div>
@@ -14567,6 +14590,9 @@ function abrirMenuPatrimonioAlmoxarifado() {
 
                 <button class="btn-grande btn-vidro" onclick="telaPatrimonioConsultaEscola2()">
                     <i>📋</i><span>VISUALIZAR BENS NO ALMOXARIFADO CENTRAL</span>
+                </button>
+                <button class="btn-grande btn-vidro" onclick="telaPatrimonioConsultaEscola2()">
+                    <i>✏️</i><span>EDITAR BENS NO ALMOXARIFADO CENTRAL</span>
                 </button>
 
                 <button class="btn-grande btn-vidro" onclick="telaGestaoGlobalPatrimonio()">
@@ -24896,3 +24922,59 @@ function bcMensagem(msg, erro = false) {
         el.style.color = erro ? '#b91c1c' : '#15803d';
     }
 }
+
+
+// Edição completa dos dados catalográficos. O número de controle interno permanece bloqueado.
+window.abrirEdicaoBem = async function(id) {
+    try {
+        const r = await fetch(`${API_URL}/patrimonio/itens/${id}`, {headers:{'Authorization':`Bearer ${TOKEN}`}});
+        if(!r.ok) throw new Error((await r.json()).error || 'Não foi possível carregar o bem.');
+        const b = await r.json();
+        const modal = document.createElement('div');
+        modal.className='alerta-vidro-overlay'; modal.id='modal-editar-bem';
+        modal.innerHTML=`<div class="painel-vidro" style="width:min(760px,96vw);max-height:92vh;overflow:auto;padding:24px;color:white;">
+          <h2>✏️ EDITAR BEM</h2>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <label>Nome do bem<input id="ed-nome" class="input-vidro" value="${String(b.nome_produto||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"></label>
+            <label>Setor<input id="ed-setor" class="input-vidro" type="number" value="${b.setor_id||''}"></label>
+            <label>Controle interno (não editável)<input class="input-vidro" value="${b.numero_serie||''}" disabled></label>
+            <label>Nº Patrimônio<input id="ed-patrimonio" class="input-vidro" value="${b.patrimonio||''}"></label>
+            <label>SERIAL Nº<input id="ed-serial" class="input-vidro" value="${b.serial_numero||''}"></label>
+            <label>Marca/Modelo<input id="ed-marca" class="input-vidro" value="${b.marca_modelo||''}"></label>
+            <label>Obs.<textarea id="ed-obs" class="input-vidro">${b.observacao||''}</textarea></label>
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin:14px 0;">
+            <label><input id="ed-patrimoniado" type="checkbox" ${b.patrimoniado?'checked':''}> PATRIMONIADO</label>
+            <label><input id="ed-escola" type="checkbox" ${b.propriedade_escola?'checked':''}> PROPRIEDADE DA ESCOLA</label>
+            <label><input id="ed-semed" type="checkbox" ${b.propriedade_semed?'checked':''}> PROPRIEDADE DA SEMED</label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <button class="btn-sair-vidro" onclick="document.getElementById('modal-editar-bem').remove()">CANCELAR</button>
+            <button class="btn-sair-vidro" style="background:#2563eb" onclick="salvarEdicaoBem(${id})">SALVAR ALTERAÇÕES</button>
+          </div></div>`;
+        document.body.appendChild(modal);
+        document.getElementById('ed-patrimoniado').addEventListener('change',e=>{if(!e.target.checked)document.getElementById('ed-patrimonio').value='';});
+        document.getElementById('ed-escola').addEventListener('change',e=>{if(e.target.checked)document.getElementById('ed-semed').checked=false;});
+        document.getElementById('ed-semed').addEventListener('change',e=>{if(e.target.checked)document.getElementById('ed-escola').checked=false;});
+    } catch(e) { notificar(e.message,'erro'); }
+};
+window.salvarEdicaoBem = async function(id) {
+    const escola=document.getElementById('ed-escola').checked, semed=document.getElementById('ed-semed').checked;
+    if(escola&&semed) return notificar('Selecione apenas uma opção de propriedade.','alerta');
+    const payload={
+      nome:document.getElementById('ed-nome').value.trim(),
+      setor_id:document.getElementById('ed-setor').value,
+      patrimonio:document.getElementById('ed-patrimonio').value.trim(),
+      serial_numero:document.getElementById('ed-serial').value.trim(),
+      marca_modelo:document.getElementById('ed-marca').value.trim(),
+      observacao:document.getElementById('ed-obs').value.trim(),
+      patrimoniado:document.getElementById('ed-patrimoniado').checked,
+      propriedade_escola:escola, propriedade_semed:semed
+    };
+    try {
+      const r=await fetch(`${API_URL}/patrimonio/editar/${id}`,{method:'PUT',headers:{'Authorization':`Bearer ${TOKEN}`,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const d=await r.json(); if(!r.ok) throw new Error(d.error||'Falha ao atualizar.');
+      document.getElementById('modal-editar-bem').remove(); notificar('Bem atualizado e alteração registrada no histórico.','sucesso');
+      if(typeof carregarTabelaInventario==='function') carregarTabelaInventario();
+    } catch(e){notificar(e.message,'erro');}
+};
